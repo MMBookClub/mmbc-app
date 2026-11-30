@@ -275,3 +275,4 @@ input[type=checkbox]:checked,input[type=radio]:checked{animation:pop .25s cubic-
 .zoom-edit{margin-top:8px}.zoom-edit summary{cursor:pointer;text-decoration:underline}
 details.hint summary{cursor:pointer;text-decoration:underline}
 [hidden]{display:none!important}
+.box.online-note{border:1px solid #2D8CFF;background:light-dark(#EEF5FF,#0F2A4A)}

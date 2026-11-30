@@ -351,6 +351,11 @@ function openJoin(id) {
   const g = gatherings.find(x => x.id === id); if (!g) return;
   openModal(`${g.cover_url ? `<img class="cover" style="width:96px;margin:0 auto" src="${esc(g.cover_url)}" alt="">` : ''}<h2>${esc(g.title)} 참여하기</h2>
     <p style="margin:0">참여 신청 후 모임장 계좌로 보증금 ${won(g.deposit || MONEY.deposit)}을 입금하면, <b>입금 확인 순서대로 선착순 확정</b>돼요. 계좌는 신청한 분에게만 보여요.</p>
+    ${g.online ? `<div class="box online-note"><h3>온라인(줌) 모임 안내</h3><ul>
+      <li>오프라인처럼 <b>카메라를 켜고</b> 서로 마주 보며 책 이야기를 나눠요.</li>
+      <li>약 <b>40분</b> 동안 가볍게 참여하는 모임이에요.</li>
+      <li>보증금 차감(결석·지각·생각할거리)은 <b>오프라인과 똑같이</b> 적용돼요.</li>
+      <li>당일 이 앱의 <b>줌 입장하기</b> 버튼(내 모임 → 이 모임)으로 들어오면 돼요.</li></ul></div>` : ''}
     <div class="box"><h3>보증금 차감 기준</h3><ul><li>결석: ${won(MONEY.absent)}</li><li>지각 (1분 이후): ${won(MONEY.late)}</li><li>생각할거리 미수행: ${won(MONEY.homework)}</li></ul></div>
     <p class="small muted" style="margin:0">차감된 보증금은 총 차감 금액 안에서 우수참여자 상품비, 모임장의 도서구입비, 기부금 순으로 사용됩니다. 입금 확인 후에는 환불되지 않아요.</p>
     <div class="sheet-actions"><button class="btn ghost" data-close>닫기</button><button class="btn accent" id="doJoin">차감 기준 확인, 참여 신청</button></div>`,
