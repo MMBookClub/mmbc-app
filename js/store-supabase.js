@@ -32,9 +32,9 @@ export function makeSupabaseStore(cfg) {
       const p = ok(await sb.from('profiles').select('id,nickname,role,industry').eq('id', id).maybeSingle());
       return p;
     },
-    async signUp({ nickname, password, industry, name, age, gender }) {
+    async signUp({ nickname, password, industry, age_group, gender }) {
       const email = await nickToEmail(nickname);
-      const r = ok(await sb.auth.signUp({ email, password, options: { data: { nickname: nickname.trim(), industry, name: name || '', age: age ? String(age) : '', gender: gender || '' } } }));
+      const r = ok(await sb.auth.signUp({ email, password, options: { data: { nickname: nickname.trim(), industry, age_group: age_group || '', gender: gender || '' } } }));
       if (!r.session) throw new Error('가입은 됐지만 로그인되지 않았습니다. Supabase에서 이메일 확인(Confirm email)을 꺼 주세요.');
       return this.me();
     },
@@ -42,6 +42,7 @@ export function makeSupabaseStore(cfg) {
       ok(await sb.auth.signInWithPassword({ email: await nickToEmail(nickname), password })); return this.me();
     },
     async signOut() { await sb.auth.signOut(); },
+    async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut().catch(() => { }); },
 
     async savePush(sub) {
       const j = sub.toJSON();
@@ -50,8 +51,8 @@ export function makeSupabaseStore(cfg) {
     async deletePush(endpoint) { ok(await sb.rpc('delete_push_subscription', { p_endpoint: endpoint })); },
     async listGatherings() { return ok(await sb.rpc('list_gatherings')); },
     async createGathering(data) {
-      const leader_id = await uidNow();
-      const row = ok(await sb.from('gatherings').insert({ ...data, leader_id }).select('id').single()); return row.id;
+      const leader_id = await uidNow(), id = crypto.randomUUID(); // 계좌 칸은 읽기 권한이 없으니 결과를 되돌려 받지 않음
+      ok(await sb.from('gatherings').insert({ ...data, id, leader_id })); return id;
     },
     async uploadCover(blob) {
       const path = `${crypto.randomUUID()}.jpg`;
