@@ -4,6 +4,7 @@
 
 -- 1) 연령대로 바꾸고, 이미 저장된 성함·나이는 지웁니다
 alter table public.member_private add column if not exists age_group text;
+alter table public.member_private add column if not exists gender text;
 update public.member_private set age_group = coalesce(age_group,
   case when age is null then null when age >= 60 then '60대 이상'
        else (age / 10 * 10)::text || '대 ' || case when age % 10 <= 3 then '초반' when age % 10 <= 6 then '중반' else '후반' end end);
