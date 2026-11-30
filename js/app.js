@@ -242,7 +242,7 @@ function viewSignup() {
   view.innerHTML = `<div class="pad"><button class="back" data-back>‹ 뒤로</button><h1>회원가입</h1>
     <p class="muted">연락처나 이메일은 받지 않아요. 실명 없이 닉네임으로 활동해요.</p>
     <form id="sf">
-      <label>닉네임<span class="hint">카페, 카카오톡과 꼭 같은 닉네임으로 해주세요!</span><input name="nickname" required maxlength="20" autocomplete="username"></label>
+      <label>닉네임<span class="hint">카카오톡과 꼭 같은 닉네임으로 해주세요!</span><input name="nickname" required maxlength="20" autocomplete="username"></label>
       <label>비밀번호<span class="hint">자유롭게, 6자 이상</span><input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
       <label>종사중이신 업종<input name="industry" required maxlength="40" placeholder="예: 금융, IT, 교육"></label>
       <label>나이<input name="age" type="number" inputmode="numeric" min="1" max="120" required style="max-width:160px"></label>
@@ -523,7 +523,7 @@ async function viewDetail(id) {
   // 우수 참여자 투표: 참여(확정)한 순간부터 목록이 보이고, 모임 종료 전까지 언제든 바꿀 수 있음
   // 세션에 참여한 사람(신청중·확정) 모두가 투표하고 후보가 됩니다. 모임장도 투표할 수 있어요.
   const canVote = !closed && (member || manage);
-  const cands = [{ user_id: g.leader_id, nickname: g.leader_nickname, lead: true }, ...parts.filter(p => p.status !== 'rejected')];
+  const cands = parts.filter(p => p.status !== 'rejected'); // 모임장은 후보에서 제외, 나는 흐리게 표시
   html += `<section class="block-sec"><header><h2>우수 참여자 투표</h2><span class="small muted">참여자 모두 · 익명 · 1명 · 종료 전까지 수정 가능</span></header>
     ${cands.length ? `<form id="vf" style="gap:8px">${cands.map(p => { const self = p.user_id === me.id; return `<label class="vote-opt ${self ? 'self' : ''}"><input type="radio" name="c" value="${esc(p.user_id)}" ${myVote === p.user_id ? 'checked' : ''} ${canVote && !self ? '' : 'disabled'} ${self ? '' : 'required'}>${esc(p.nickname)}${p.lead ? ' <span class="chip">모임장</span>' : ''}${self ? ' <span class="small muted">(나)</span>' : ''}</label>`; }).join('')}
       ${canVote ? '' : `<p class="small muted" style="margin:0">${closed ? '종료된 모임이에요.' : '세션 참여자만 투표할 수 있어요.'}</p>`}
