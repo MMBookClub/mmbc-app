@@ -267,3 +267,11 @@ input[type=checkbox]:checked,input[type=radio]:checked{animation:pop .25s cubic-
 .rate-big{display:flex;align-items:center;gap:12px}.rate-big b{font-size:28px}
 @keyframes ratePulse{0%,100%{box-shadow:0 0 0 0 rgba(179,38,30,0)}50%{box-shadow:0 0 0 6px rgba(179,38,30,.14)}}
 @media (prefers-reduced-motion:reduce){.rate.need{animation:none}}
+/* 줌 온라인 */
+.chip.online{background:light-dark(#E6F0FF,#14325A);color:light-dark(#1E4FA8,#9CC2FF)}
+.zoom{display:grid;gap:10px;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card)}
+.zoom>div,.zoom>b{display:grid;gap:2px}.zoom .small{color:var(--muted)}
+.zoom.live{border:2px solid #2D8CFF;background:light-dark(#EEF5FF,#0F2A4A);box-shadow:0 6px 20px rgba(45,140,255,.18)}
+.zoom-edit{margin-top:8px}.zoom-edit summary{cursor:pointer;text-decoration:underline}
+details.hint summary{cursor:pointer;text-decoration:underline}
+[hidden]{display:none!important}

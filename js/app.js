@@ -178,7 +178,7 @@ function card(g, { button = true } = {}) {
     <dl class="meta">
       ${g.kind === 'special' ? `<dt>초대자</dt><dd>${esc(g.inviter || '-')}</dd>` : ''}
       <dt>모임장</dt><dd>${esc(g.leader_nickname)}</dd>
-      <dt>위치</dt><dd>${esc(g.location)}</dd>
+      <dt>위치</dt><dd>${placeOf(g)}</dd>
       <dt>${g.s2_at ? '세션1' : '일시'}</dt><dd class="num">${fmt(g.s1_at)}</dd>
       ${g.s2_at ? `<dt>세션2</dt><dd class="num">${fmt(g.s2_at)}</dd>` : ''}
     </dl></div></div>
@@ -188,6 +188,16 @@ function card(g, { button = true } = {}) {
       ${btn}
     </div>
   </article>`;
+}
+const ZOOM_RE = /^https:\/\/([\w-]+\.)*zoom\.(us|com)\/\S+$/i;
+const placeOf = (g) => g.online ? `<span class="chip online">온라인 · 줌</span>` : esc(g.location);
+function zoomBox(g) {
+  if (!g.online || g.status === 'closed') return '';
+  const dates = [g.s1_at, g.s2_at].filter(Boolean).map(d => new Date(d));
+  const live = dates.some(d => Date.now() > d - 2 * 3600e3 && Date.now() < +d + 3 * 3600e3);
+  if (!g.zoom_url) return `<div class="zoom ${live ? 'live' : ''}"><b>온라인(줌) 모임</b><span class="small">모임장이 곧 줌 링크를 올릴 거예요.</span></div>`;
+  return `<div class="zoom ${live ? 'live' : ''}"><div><b>${live ? '지금 줌 모임 시간이에요' : '온라인(줌) 모임'}</b><span class="small">${live ? '아래 버튼을 눌러 바로 들어오세요' : '세션 시간에 이 버튼으로 들어와요'}</span></div>
+    <a class="btn ${live ? 'accent' : ''} block" href="${esc(g.zoom_url)}" target="_blank" rel="noopener">줌 입장하기</a></div>`;
 }
 const starsHtml = (score, cls = '') => `<span class="stars ${cls}" style="--v:${Math.max(0, Math.min(10, Number(score) || 0)) * 10}%" aria-hidden="true"></span>`;
 function ratingLine(g) {
@@ -376,7 +386,15 @@ async function viewCreate(kind = 'regular') {
         <input type="date" name="d1" required aria-label="세션1 날짜"><input type="time" name="t1" required value="07:00" aria-label="세션1 시간"></div></fieldset>
       <fieldset><legend>세션2 <span class="opt">(선택)</span></legend><div class="row">
         <input type="date" name="d2" aria-label="세션2 날짜"><input type="time" name="t2" value="07:00" aria-label="세션2 시간"></div></fieldset>
-      <label>위치<input name="location" required maxlength="100" placeholder="예: 강남역 스터디카페 / 온라인 줌"></label>
+      <fieldset><legend>진행 방식</legend><div class="seg-radio"><label><input type="radio" name="mode" value="off" checked> 오프라인</label><label><input type="radio" name="mode" value="on"> 온라인 (줌)</label></div></fieldset>
+      <label id="locWrap">위치<input name="location" required maxlength="100" placeholder="예: 강남역 스터디카페"></label>
+      <div id="zoomWrap" hidden><label>줌 초대 링크 <span class="opt">(나중에 올려도 돼요)</span><input name="zoom_url" type="url" inputmode="url" maxlength="300" placeholder="https://zoom.us/j/..."></label>
+        <details class="hint"><summary>줌 링크 만드는 법</summary><ol style="margin:6px 0 0;padding-left:1.2em">
+          <li>줌 앱에서 <b>예약</b>을 눌러요. 몇 주 전에 미리 만들어도 돼요.</li>
+          <li>세션 날짜와 시간을 넣어요. 세션1·2를 같은 링크로 쓰려면 <b>반복 회의</b>를 켜요.</li>
+          <li>저장 후 <b>초대 링크 복사</b>를 눌러 여기에 붙여넣어요.</li>
+          <li>무료 계정은 3명 이상이면 40분에 끊겨요.</li></ol></details>
+        <p class="hint" style="margin:6px 0 0">링크는 참여 신청한 분에게만 보이고, 모임을 종료하면 자동으로 지워져요.</p></div>
       <label>모집인원<div style="display:flex;align-items:center;gap:8px"><input name="capacity" type="number" inputmode="numeric" min="1" max="200" required value="${kind === 'special' ? 30 : 8}" style="max-width:120px"> 명</div></label>
       <fieldset><legend>보증금 계좌</legend><p class="hint" style="margin:0">참여 신청한 분에게만 보이고, 모임을 종료하면 자동으로 지워져요.</p>
         <label>은행<input name="bank" required maxlength="30" value="${esc(pre.bank || '')}"></label>
@@ -388,6 +406,9 @@ async function viewCreate(kind = 'regular') {
     </form></div>`;
   const f = $('#cf');
   let coverBlob = null;
+  f.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
+    const on = f.mode.value === 'on'; $('#zoomWrap').hidden = !on; $('#locWrap').hidden = on; f.location.required = !on;
+  }));
   f.cover.addEventListener('change', () => act(null, async () => {
     const file = f.cover.files[0]; if (!file) return;
     coverBlob = await shrinkImage(file);
@@ -398,10 +419,12 @@ async function viewCreate(kind = 'regular') {
     const s1 = new Date(`${f.d1.value}T${f.t1.value}`);
     const s2 = f.d2.value ? new Date(`${f.d2.value}T${f.t2.value || '07:00'}`) : null;
     if (s2 && s2 <= s1) return $('#cerr').textContent = '세션2는 세션1보다 뒤여야 해요.';
+    const online = f.mode.value === 'on', zoom = f.zoom_url.value.trim();
+    if (online && zoom && !ZOOM_RE.test(zoom)) return $('#cerr').textContent = '줌 초대 링크(https://...zoom.us/...)를 그대로 붙여넣어 주세요.';
     act(f.querySelector('button.accent'), async () => {
       const extra = coverBlob ? { cover_url: await store.uploadCover(coverBlob) } : {};
       const id = await store.createGathering({ ...extra, kind, category: f.category.value, title: f.title.value.trim(), inviter: f.inviter?.value.trim() || null,
-        description: f.description?.value.trim() || null, s1_at: s1.toISOString(), s2_at: s2 ? s2.toISOString() : null, location: f.location.value.trim(),
+        description: f.description?.value.trim() || null, s1_at: s1.toISOString(), s2_at: s2 ? s2.toISOString() : null, location: online ? '온라인 (줌)' : f.location.value.trim(), online, zoom_url: online && zoom ? zoom : null,
         capacity: Number(f.capacity.value), bank: f.bank.value.trim(), account_no: f.account_no.value.trim(), account_holder: f.account_holder.value.trim(), deposit: MONEY.deposit });
       celebrate(pointOf(f.querySelector('button.accent'))); await refresh(); toast('모집을 시작했어요'); go('g-' + id);
     });
@@ -490,7 +513,7 @@ async function viewDetail(id) {
     <div class="${g.cover_url ? 'with-cover big' : ''}">${g.cover_url ? `<img class="cover" src="${esc(g.cover_url)}" alt="${esc(g.title)} 표지">` : ''}<div>
     <h1>${esc(g.title)}</h1>
     <dl class="meta" style="margin-top:12px">${g.kind === 'special' ? `<dt>초대자</dt><dd>${esc(g.inviter)}</dd>` : ''}
-      <dt>모임장</dt><dd>${esc(g.leader_nickname)}</dd><dt>위치</dt><dd>${esc(g.location)}</dd>
+      <dt>모임장</dt><dd>${esc(g.leader_nickname)}</dd><dt>위치</dt><dd>${placeOf(g)}</dd>
       <dt>${g.s2_at ? '세션1' : '일시'}</dt><dd class="num">${fmt(g.s1_at)}</dd>${g.s2_at ? `<dt>세션2</dt><dd class="num">${fmt(g.s2_at)}</dd>` : ''}
       <dt>인원</dt><dd class="num">확정 ${g.confirmed_count} / ${g.capacity}명</dd></dl></div></div>
     ${manage && !closed && g.cover_url !== undefined ? `<label class="small" style="display:inline-flex;margin-top:10px;font-weight:500;text-decoration:underline;cursor:pointer">${g.cover_url ? '책 사진 바꾸기' : '책 사진 올리기'}<input type="file" id="coverEdit" accept="image/*" hidden></label>` : ''}
@@ -505,6 +528,10 @@ async function viewDetail(id) {
   let html = head;
   if (closed) html += `<p class="box" style="margin:14px 16px">모임이 종료되어 모든 내용은 보기만 할 수 있어요.</p>`;
   if (!manage && g.my_status === 'pending') html += `<div class="pend" style="margin:14px 16px;display:grid;gap:8px"><p style="margin:0"><b>신청중</b>이에요. 아래 계좌로 입금하면 모임장이 확인 후 확정해요.</p>${g.account_no ? accountBox(g) : ''}</div>`;
+
+  // 줌 입장 (온라인 모임)
+  if (g.online && !closed) html += `<div style="margin:14px 16px">${zoomBox(g)}${manage ? `<details class="zoom-edit"><summary class="small">${g.zoom_url ? '줌 링크 바꾸기' : '줌 링크 올리기'}</summary>
+    <form id="zf" class="row" style="margin-top:8px"><input name="zoom_url" type="url" inputmode="url" required placeholder="https://zoom.us/j/..." value="${esc(g.zoom_url || '')}"><button class="btn sm">저장</button></form></details>` : ''}</div>`;
 
   // 책 별점 (참여자·모임장, 생각할거리 위)
   if (member || isLeader) html += rateBox(g);
@@ -569,6 +596,9 @@ async function viewDetail(id) {
   view.innerHTML = html;
   bindCopyAcc(view, g);
   bindRate(view, g);
+  $('#zf')?.addEventListener('submit', e => { e.preventDefault(); const f = e.currentTarget, u = f.zoom_url.value.trim();
+    if (!ZOOM_RE.test(u)) return toast('줌 초대 링크(https://...zoom.us/...)를 붙여넣어 주세요');
+    act(f.querySelector('button'), async () => { await store.updateGathering(id, { zoom_url: u }); await refresh(); toast('줌 링크를 저장했어요'); viewDetail(id); }); });
 
   // 이벤트
   view.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => act(b, async () => {

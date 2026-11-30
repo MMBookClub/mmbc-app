@@ -17,7 +17,7 @@ function seed() {
   const G = (o) => ({ id: uid(), kind: 'regular', inviter: '', description: '', bank: '카카오뱅크', account_no: '3333-01-2345678', account_holder: o.leader.nickname,
     deposit: 20000, book_cost: 0, status: 'open', created_at: now(), s2_at: null, ...o, leader_id: o.leader.id, leader: undefined });
   const g1 = G({ category: '경제', title: '돈의 심리학', leader: minji, capacity: 8, location: '강남역 스터디카페 2층', s1_at: daysFromNow(12, 7), s2_at: daysFromNow(19, 7) });
-  const g2 = G({ category: '부업', title: '나는 4시간만 일한다', leader: tony, capacity: 6, location: '온라인 (줌 링크는 확정 후 안내)', s1_at: daysFromNow(14, 6, 30), s2_at: daysFromNow(21, 6, 30) });
+  const g2 = G({ category: '부업', title: '나는 4시간만 일한다', leader: tony, capacity: 6, location: '온라인 (줌)', online: true, zoom_url: 'https://zoom.us/j/1234567890', s1_at: daysFromNow(14, 6, 30), s2_at: daysFromNow(21, 6, 30) });
   const g3 = G({ category: '세금', title: '세금 아는 만큼 돈 번다', leader: minji, capacity: 4, location: '합정역 카페', s1_at: daysFromNow(11, 8), s2_at: daysFromNow(18, 8) });
   const g4 = G({ kind: 'special', category: '특정산업', title: '반도체 산업 한눈에 보기', inviter: '현직 반도체 애널리스트', leader: tony, capacity: 30, location: '온라인 라이브', s1_at: daysFromNow(16, 20), description: '초대 연사와 함께하는 1회 특별세션' });
   const g5 = G({ category: '인문', title: '사피엔스', leader: minji, capacity: 6, location: '선릉역 모임공간', s1_at: daysFromNow(-20, 7), s2_at: daysFromNow(-13, 7), status: 'closed', book_cost: 18000 });
@@ -93,7 +93,7 @@ export const demoStore = {
       const mine = ps.find(p => p.user_id === sessionUserId);
       const meU = d.users.find(u => u.id === sessionUserId);
       const show = !!sessionUserId && (g.leader_id === sessionUserId || meU?.role === 'admin' || (mine && mine.status !== 'rejected'));
-      return { ...g, bank: show ? g.bank : null, account_no: show ? g.account_no : null, account_holder: show ? g.account_holder : null,
+      return { ...g, online: !!g.online, zoom_url: show ? g.zoom_url || null : null, bank: show ? g.bank : null, account_no: show ? g.account_no : null, account_holder: show ? g.account_holder : null,
         leader_nickname: d.users.find(u => u.id === g.leader_id)?.nickname || '탈퇴회원',
         confirmed_count: ps.filter(p => p.status === 'confirmed').length, pending_count: ps.filter(p => p.status === 'pending').length,
         my_status: mine ? mine.status : null, cover_url: g.cover_url || null,
@@ -114,7 +114,7 @@ export const demoStore = {
   },
   async updateGathering(id, patch) {
     const d = load(); const g = d.gatherings.find(x => x.id === id); Object.assign(g, patch);
-    if (g.status === 'closed') Object.assign(g, { bank: null, account_no: null, account_holder: null }); save();
+    if (g.status === 'closed') Object.assign(g, { bank: null, account_no: null, account_holder: null, zoom_url: null }); save();
   },
   async join(gid) {
     const d = load(); if (!sessionUserId) fail('로그인이 필요합니다');
