@@ -189,7 +189,21 @@ function card(g, { button = true } = {}) {
     </div>
   </article>`;
 }
+const starsHtml = (score, cls = '') => `<span class="stars ${cls}" style="--v:${Math.max(0, Math.min(10, Number(score) || 0)) * 10}%" aria-hidden="true"></span>`;
+function ratingLine(g) {
+  return g.rating_count ? `<span class="rating-line">${starsHtml(g.avg_rating)}<b class="num">${Number(g.avg_rating).toFixed(1)}</b><span class="small muted num">/ 10 · ${g.rating_count}명</span></span>`
+    : `<span class="small muted">아직 별점이 없어요</span>`;
+}
+function doneCard(g) {
+  return `<article class="card link done" data-done="${esc(g.id)}">
+    <div class="chips"><span class="chip">${esc(g.category)}</span>${g.kind === 'special' ? '<span class="chip">특별세션</span>' : ''}<span class="chip ended">완료</span></div>
+    <div class="${g.cover_url ? 'with-cover' : ''}">${g.cover_url ? `<img class="cover" src="${esc(g.cover_url)}" alt="${esc(g.title)} 표지" loading="lazy">` : ''}<div>
+    <h3>${esc(g.title)}</h3>${ratingLine(g)}
+    <dl class="meta"><dt>모임장</dt><dd>${esc(g.leader_nickname)}</dd><dt>${g.s2_at ? '세션' : '일시'}</dt><dd class="num">${fmt(g.s1_at, false)}${g.s2_at ? ` · ${fmt(g.s2_at, false)}` : ''}</dd></dl>
+    </div></div></article>`;
+}
 function bindCards(root) {
+  root.querySelectorAll('[data-done]').forEach(b => b.addEventListener('click', () => go('d-' + b.dataset.done)));
   root.querySelectorAll('[data-join]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); openJoin(b.dataset.join); }));
   root.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); go('g-' + b.dataset.open); }));
 }
@@ -278,7 +292,10 @@ async function viewHome() {
   const special = active.filter(g => g.kind === 'special');
   const isLeader = me && ['leader', 'admin'].includes(me.role);
   let tabBody;
-  if (homeTab === 'join') tabBody = regular.length ? `<div class="list">${regular.map(g => card(g)).join('')}</div>` : `<p class="empty">지금 모집 중인 모임이 없어요.<br>곧 새 모임이 열립니다.</p>`;
+  if (homeTab === 'done') {
+    const done = gatherings.filter(g => g.status === 'closed').sort((a, b) => lastDate(b) - lastDate(a));
+    tabBody = done.length ? `<div class="list">${done.map(doneCard).join('')}</div>` : `<p class="empty">아직 완료된 모임이 없어요.</p>`;
+  } else if (homeTab === 'join') tabBody = regular.length ? `<div class="list">${regular.map(g => card(g)).join('')}</div>` : `<p class="empty">지금 모집 중인 모임이 없어요.<br>곧 새 모임이 열립니다.</p>`;
   else {
     const mine = gatherings.filter(g => me && g.leader_id === me.id && g.kind === 'regular' && !isEnded(g));
     tabBody = `<div class="pad" style="padding-bottom:0">${dutiesBox()}
@@ -293,13 +310,14 @@ async function viewHome() {
       ${link(LINKS.instagram, 'instagram', '인스타그램', '@m.m.bookclub')}${link(LINKS.threads, 'threads', '쓰레드', '@m.m.bookclub')}
       ${link(LINKS.kakaoOpenChat, 'kakao', '공지 및 각종안내', '카카오톡 오픈채팅')}${link(LINKS.clubOwner, 'owner', '클럽장이 생각하는 곳', '')}</div>
     </section>
-    <div class="seg" role="tablist"><button role="tab" aria-selected="${homeTab === 'join'}" data-ht="join">참여하기</button><button role="tab" aria-selected="${homeTab === 'recruit'}" data-ht="recruit">모집하기</button></div>
+    <div class="seg" role="tablist"><button role="tab" aria-selected="${homeTab === 'join'}" data-ht="join">참여하기</button><button role="tab" aria-selected="${homeTab === 'recruit'}" data-ht="recruit">모집하기</button><button role="tab" aria-selected="${homeTab === 'done'}" data-ht="done">완료된 모임</button></div>
     <div id="tabBody">${tabBody}</div>
     <div class="section-title"><h2>특별세션</h2><span class="small muted">초대 연사와 함께</span></div>
     ${special.length ? `<div class="list">${special.map(g => card(g)).join('')}</div>` : `<p class="empty">예정된 특별세션이 없어요.</p>`}
     ${isLeader && homeTab === 'recruit' ? `<button class="fab" id="fab" aria-label="새 모임 모집하기">+</button>` : ''}`;
   view.querySelectorAll('[data-soon]').forEach(b => b.addEventListener('click', () => toast('링크를 준비하고 있어요')));
   view.querySelectorAll('[data-ht]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.ht === 'done' && !me) return needLogin('회원가입하면 완료된 모임을 볼 수 있어요');
     if (b.dataset.ht === 'recruit') {
       if (!me) return needLogin();
       if (!isLeader) return notice('모임장만 모집할 수 있어요', '우측 상단 "모임장 신청하기"를 통하여 클럽장이 승인할 경우 세션 모집이 가능합니다.', '확인');
@@ -488,6 +506,9 @@ async function viewDetail(id) {
   if (closed) html += `<p class="box" style="margin:14px 16px">모임이 종료되어 모든 내용은 보기만 할 수 있어요.</p>`;
   if (!manage && g.my_status === 'pending') html += `<div class="pend" style="margin:14px 16px;display:grid;gap:8px"><p style="margin:0"><b>신청중</b>이에요. 아래 계좌로 입금하면 모임장이 확인 후 확정해요.</p>${g.account_no ? accountBox(g) : ''}</div>`;
 
+  // 책 별점 (참여자·모임장, 생각할거리 위)
+  if (member || isLeader) html += rateBox(g);
+
   // 생각할거리 (가장 눈에 띄게, 맨 위)
   const dueOf = (p) => dayBefore(p.session_no === 2 && g.s2_at ? g.s2_at : g.s1_at);
   const dday = (iso) => { const d = Math.ceil((new Date(iso).setHours(23, 59, 59) - Date.now()) / 864e5); return d > 0 ? `D-${d}` : d === 0 ? '오늘 마감' : '마감'; };
@@ -547,6 +568,7 @@ async function viewDetail(id) {
   if (manage && !closed) html += `<div class="pad"><button class="btn block danger" id="endBtn">모임 종료</button></div>`;
   view.innerHTML = html;
   bindCopyAcc(view, g);
+  bindRate(view, g);
 
   // 이벤트
   view.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => act(b, async () => {
@@ -596,6 +618,52 @@ async function viewDetail(id) {
   }));
 }
 
+function rateBox(g) {
+  const v = g.my_rating;
+  return `<section class="rate ${v == null ? 'need' : 'set'}" id="rateSec"><div class="rate-head"><b>이 책 별점</b>
+      <span class="rate-txt num" id="rateTxt">${v == null ? '아직 안 매겼어요 · 별을 눌러 주세요' : `<b>${v}</b> / 10`}</span></div>
+    <div class="rate-stars">${starsHtml(v ?? 0, 'big')}<input type="range" min="0" max="10" step="1" value="${v ?? 0}" aria-label="책 별점, 0점에서 10점"></div>
+    <p class="small muted" style="margin:0">별 반 개 = 1점, 별 5개 = 10점 · 언제든 바꿀 수 있어요</p></section>`;
+}
+function bindRate(root, g) {
+  const sec = $('#rateSec', root); if (!sec) return;
+  const r = $('input[type=range]', sec), st = $('.stars', sec);
+  let saved = g.my_rating;
+  const show = () => { st.style.setProperty('--v', r.value * 10 + '%'); };
+  const save = async () => {
+    const v = Number(r.value); if (v === saved) return; saved = v;
+    try {
+      await store.rateBook(g.id, v); g.my_rating = v;
+      sec.classList.remove('need'); sec.classList.add('set'); $('#rateTxt', sec).innerHTML = `<b>${v}</b> / 10`;
+      buzz(10); toast('별점을 저장했어요');
+    } catch (e) { saved = g.my_rating; toast(e.message); }
+  };
+  r.addEventListener('input', show);
+  r.addEventListener('change', save);
+  r.addEventListener('pointerup', () => setTimeout(save, 0));
+  r.addEventListener('keyup', save);
+}
+
+/* ── 완료된 모임 (회원 누구나: 생각할거리·답글·별점만) ── */
+async function viewDone(id) {
+  if (!me) { go('home'); return needLogin('회원가입하면 완료된 모임을 볼 수 있어요'); }
+  const g = gatherings.find(x => x.id === id && x.status === 'closed');
+  if (!g) { view.innerHTML = `<p class="empty">완료된 모임을 찾을 수 없어요.</p>`; return; }
+  const posts = await store.posts(id);
+  view.innerHTML = `<section class="detail-head"><button class="back" data-back>‹ 뒤로</button>
+    <div class="chips"><span class="chip">${esc(g.category)}</span>${g.kind === 'special' ? '<span class="chip">특별세션</span>' : ''}<span class="chip ended">완료</span></div>
+    <div class="${g.cover_url ? 'with-cover big' : ''}">${g.cover_url ? `<img class="cover" src="${esc(g.cover_url)}" alt="${esc(g.title)} 표지">` : ''}<div>
+    <h1>${esc(g.title)}</h1>
+    <dl class="meta" style="margin-top:12px"><dt>모임장</dt><dd>${esc(g.leader_nickname)}</dd>
+      <dt>${g.s2_at ? '세션1' : '일시'}</dt><dd class="num">${fmt(g.s1_at)}</dd>${g.s2_at ? `<dt>세션2</dt><dd class="num">${fmt(g.s2_at)}</dd>` : ''}
+      <dt>참여</dt><dd class="num">${g.confirmed_count}명</dd></dl></div></div></section>
+    <section class="block-sec rate-sum"><header><h2>책 별점</h2></header>${g.rating_count ? `<div class="rate-big">${starsHtml(g.avg_rating, 'big')}<span><b class="num">${Number(g.avg_rating).toFixed(1)}</b><span class="muted num"> / 10</span></span></div><p class="small muted" style="margin:0">참여자 ${g.rating_count}명의 평균</p>` : '<p class="small muted" style="margin:0">별점을 남긴 참여자가 없어요.</p>'}</section>
+    <section class="block-sec think"><header><h2><span class="think-ico" aria-hidden="true">💭</span>생각할거리와 답글</h2></header>
+    ${posts.length ? posts.map(p => `<button class="post" data-post="${esc(p.id)}"><span class="dday past">세션${p.session_no}</span><b>${esc(p.title)}</b><span class="small muted">눌러서 답글 보기 ›</span></button>`).join('') : '<p class="small" style="margin:0">등록된 생각할거리가 없어요.</p>'}
+    </section>`;
+  view.querySelectorAll('[data-post]').forEach(b => b.addEventListener('click', () => openPost(g, posts.find(p => p.id === b.dataset.post), false, true)));
+}
+
 function openPostForm(g) {
   openModal(`<h2>생각할거리 등록</h2><form id="pf">
     ${g.s2_at ? `<label>어느 세션의 생각할거리인가요?<select name="session_no"><option value="1">세션1 (${fmt(g.s1_at, false)})</option><option value="2">세션2 (${fmt(g.s2_at, false)})</option></select></label>` : ''}
@@ -613,7 +681,7 @@ async function openPost(g, p, canComment, closed) {
     const cs = await store.comments(p.id);
     openModal(`<h2>${esc(p.title)}</h2><p class="small muted" style="margin:0">세션${p.session_no} · 마감 ${due}까지</p>
       <div class="pre">${esc(p.body)}</div>
-      <h3>댓글 ${cs.length}</h3><div>${cs.map(c => `<div class="comment"><b>${esc(c.nickname)}</b> <span class="small muted">${fmt(c.created_at)}</span><div class="pre">${esc(c.body)}</div></div>`).join('') || '<p class="small muted">첫 댓글을 남겨주세요.</p>'}</div>
+      <h3>댓글 ${cs.length}</h3><div>${cs.map(c => `<div class="comment"><b>${esc(c.nickname)}</b> <span class="small muted">${fmt(c.created_at)}</span><div class="pre">${esc(c.body)}</div></div>`).join('') || `<p class="small muted">${canComment && !closed ? '첫 댓글을 남겨주세요.' : '댓글이 없어요.'}</p>`}</div>
       ${canComment && !closed ? `<form id="cmf"><textarea name="body" required maxlength="2000" placeholder="내 생각을 남겨주세요" style="min-height:80px"></textarea><button class="btn">댓글 등록</button></form>` : ''}
       <button class="btn ghost" data-close>닫기</button>`,
       sh => { const f = $('#cmf', sh); f && f.addEventListener('submit', e => { e.preventDefault(); act(f.querySelector('button'), async () => { await store.addComment(p.id, f.body.value.trim()); draw(); }); }); });
@@ -687,7 +755,7 @@ async function refresh() { gatherings = await store.listGatherings(); }
 async function render() {
   const h = location.hash.slice(1) || 'home';
   renderTop();
-  setTab(h === 'about' ? 'about' : h === 'my' || h.startsWith('g-') ? 'my' : h === 'home' ? 'home' : '');
+  setTab(h === 'about' ? 'about' : h === 'my' || h.startsWith('g-') ? 'my' : h === 'home' || h.startsWith('d-') ? 'home' : '');
   try {
     if (h === 'about') viewAbout();
     else if (h === 'my') viewMy();
@@ -697,6 +765,7 @@ async function render() {
     else if (h === 'create-special') await viewCreate('special');
     else if (h === 'admin') await viewAdmin();
     else if (h.startsWith('g-')) await viewDetail(h.slice(2));
+    else if (h.startsWith('d-')) await viewDone(h.slice(2));
     else await viewHome();
   } catch (e) { console.error(e); view.innerHTML = `<p class="empty">불러오지 못했어요: ${esc(e.message)}</p>`; }
 }

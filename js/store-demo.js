@@ -36,7 +36,12 @@ function seed() {
   const apps = [{ id: uid(), user_id: others[0].id, reason: '세션에 두 번 참여했고, 부동산 책으로 모임을 열어보고 싶어요.', bank: '국민은행', account_no: '123-45-678901', account_holder: '서연', status: 'pending', created_at: now() },
     { id: uid(), user_id: minji.id, reason: '회계 일을 하며 읽은 책을 함께 나누고 싶어요.', bank: '카카오뱅크', account_no: '3333-01-2345678', account_holder: '민지', status: 'approved', created_at: daysFromNow(-40) }];
   const votes = [{ gathering_id: g5.id, voter_id: others[0].id, candidate_id: junho.id }, { gathering_id: g5.id, voter_id: tony.id, candidate_id: junho.id }];
-  return { users, gatherings: [g1, g2, g3, g4, g5], participations: parts, posts, comments, applications: apps, votes };
+  const p5 = { id: uid(), gathering_id: g5.id, session_no: 1, title: '인류를 바꾼 세 가지 혁명 중 가장 큰 변화는?', body: '인지혁명, 농업혁명, 과학혁명 중 내 삶에 가장 큰 영향을 준 것을 하나 고르고 이유를 남겨 주세요.', author_id: minji.id, created_at: daysFromNow(-25) };
+  posts.push(p5);
+  comments.push({ id: uid(), post_id: p5.id, user_id: junho.id, body: '농업혁명이요. 더 많이 갖게 됐지만 더 행복해졌는지는 모르겠다는 대목이 계속 생각나요.', created_at: daysFromNow(-21) },
+    { id: uid(), post_id: p5.id, user_id: others[1].id, body: '인지혁명! 허구를 믿는 능력이 돈과 회사까지 만들었다는 게 재테크 관점에서도 흥미로웠어요.', created_at: daysFromNow(-21) });
+  const ratings = [{ gathering_id: g5.id, user_id: junho.id, score: 9 }, { gathering_id: g5.id, user_id: others[0].id, score: 8 }, { gathering_id: g5.id, user_id: others[1].id, score: 7 }, { gathering_id: g5.id, user_id: tony.id, score: 9 }];
+  return { users, gatherings: [g1, g2, g3, g4, g5], participations: parts, posts, comments, applications: apps, votes, ratings };
 }
 
 function load() {
@@ -74,7 +79,7 @@ export const demoStore = {
     d.gatherings.forEach(g => { if (g.leader_id === me) g.leader_id = null; });
     d.users = d.users.filter(u => u.id !== me); d.participations = d.participations.filter(p => p.user_id !== me);
     d.comments = d.comments.filter(c => c.user_id !== me); d.votes = d.votes.filter(v => v.voter_id !== me && v.candidate_id !== me);
-    d.applications = d.applications.filter(a => a.user_id !== me); save(); sessionUserId = null; safeSet(SESSION_KEY, '');
+    d.applications = d.applications.filter(a => a.user_id !== me); d.ratings = (d.ratings || []).filter(r => r.user_id !== me); save(); sessionUserId = null; safeSet(SESSION_KEY, '');
   },
   async resetDemo() { mem = seed(); save(); sessionUserId = null; safeSet(SESSION_KEY, ''); },
 
@@ -84,13 +89,17 @@ export const demoStore = {
     const d = load();
     return d.gatherings.map(g => {
       const ps = d.participations.filter(p => p.gathering_id === g.id);
+      const rs = (d.ratings || []).filter(r => r.gathering_id === g.id);
       const mine = ps.find(p => p.user_id === sessionUserId);
       const meU = d.users.find(u => u.id === sessionUserId);
       const show = !!sessionUserId && (g.leader_id === sessionUserId || meU?.role === 'admin' || (mine && mine.status !== 'rejected'));
       return { ...g, bank: show ? g.bank : null, account_no: show ? g.account_no : null, account_holder: show ? g.account_holder : null,
         leader_nickname: d.users.find(u => u.id === g.leader_id)?.nickname || '탈퇴회원',
         confirmed_count: ps.filter(p => p.status === 'confirmed').length, pending_count: ps.filter(p => p.status === 'pending').length,
-        my_status: mine ? mine.status : null, cover_url: g.cover_url || null };
+        my_status: mine ? mine.status : null, cover_url: g.cover_url || null,
+        my_rating: rs.find(r => r.user_id === sessionUserId)?.score ?? null,
+        avg_rating: g.status === 'closed' && rs.length ? Math.round(rs.reduce((a, r) => a + r.score, 0) / rs.length * 10) / 10 : null,
+        rating_count: g.status === 'closed' ? rs.length : null };
     }).sort((a, b) => a.s1_at.localeCompare(b.s1_at));
   },
   async createGathering(data) {
@@ -134,6 +143,14 @@ export const demoStore = {
       .sort((a, b) => a.created_at.localeCompare(b.created_at));
   },
   async addComment(postId, body) { const d = load(); d.comments.push({ id: uid(), post_id: postId, user_id: sessionUserId, body, created_at: now() }); save(); },
+  async rateBook(gid, score) {
+    const d = load(); d.ratings = d.ratings || [];
+    const g = d.gatherings.find(x => x.id === gid);
+    const ok = g.leader_id === sessionUserId || d.participations.some(p => p.gathering_id === gid && p.user_id === sessionUserId && p.status !== 'rejected');
+    if (!ok) fail('이 모임 참여자만 별점을 줄 수 있어요');
+    d.ratings = d.ratings.filter(r => !(r.gathering_id === gid && r.user_id === sessionUserId));
+    d.ratings.push({ gathering_id: gid, user_id: sessionUserId, score }); save();
+  },
   async myVote(gid) { return load().votes.find(v => v.gathering_id === gid && v.voter_id === sessionUserId)?.candidate_id || null; },
   async vote(gid, candidateId) {
     const d = load(); if (candidateId === sessionUserId) fail('자기 자신에게는 투표할 수 없습니다');

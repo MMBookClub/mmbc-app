@@ -245,3 +245,25 @@ input[type=checkbox]:checked,input[type=radio]:checked{animation:pop .25s cubic-
 .consent input{width:22px;height:22px;min-height:0;flex:none;margin-top:1px;accent-color:var(--accent)}
 .linkish{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;cursor:pointer;justify-self:center;padding:6px}
 .fineprint{font-size:11.5px;line-height:1.6;color:var(--muted);opacity:.8;margin:22px 2px 4px}
+/* 책 별점 */
+.stars{--v:0%;position:relative;display:inline-block;flex-shrink:0;font-size:18px;line-height:1;letter-spacing:2px;color:light-dark(#D9D0BD,#2A5A4D);white-space:nowrap}
+.stars::before{content:"★★★★★"}
+.stars::after{content:"★★★★★";position:absolute;left:0;top:0;width:var(--v);overflow:hidden;color:#F2A541;transition:width .15s ease-out}
+.stars.big{font-size:min(38px,9vw);letter-spacing:3px}
+.rating-line{display:flex;align-items:center;gap:6px;margin:4px 0 6px}
+.rating-line b{font-size:17px}
+.rate{margin:14px 16px;padding:14px 16px;border-radius:18px;border:2px solid var(--bad);background:light-dark(#FFF1F0,#3A1A18);display:grid;gap:8px;transition:border-color .3s,background .3s}
+.rate.need{animation:ratePulse 1.8s ease-in-out infinite}
+.rate.set{border-color:var(--ok);background:light-dark(#EEF8F1,#0D3F2E);animation:none}
+.rate-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.rate.need .rate-txt{color:var(--bad);font-weight:600;font-size:14px}
+.rate.set .rate-txt{color:var(--ok)}
+.rate-txt b{font-size:20px}
+.rate-stars{position:relative;display:inline-block;justify-self:start;touch-action:none}
+.rate-stars input{position:absolute;inset:-6px -8px;width:calc(100% + 16px);height:calc(100% + 12px);margin:0;opacity:0;cursor:pointer;-webkit-appearance:none;appearance:none}
+.rate-stars input::-webkit-slider-thumb{-webkit-appearance:none;width:1px;height:40px}
+.rate-stars input::-moz-range-thumb{width:1px;height:40px;border:0}
+.rate-stars:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:4px;border-radius:6px}
+.rate-big{display:flex;align-items:center;gap:12px}.rate-big b{font-size:28px}
+@keyframes ratePulse{0%,100%{box-shadow:0 0 0 0 rgba(179,38,30,0)}50%{box-shadow:0 0 0 6px rgba(179,38,30,.14)}}
+@media (prefers-reduced-motion:reduce){.rate.need{animation:none}}

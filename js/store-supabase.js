@@ -79,6 +79,7 @@ export function makeSupabaseStore(cfg) {
       const r = ok(await sb.from('votes').select('candidate_id').eq('gathering_id', gid).maybeSingle()); return r?.candidate_id || null;
     },
     async vote(gid, candidateId) { ok(await sb.rpc('cast_vote', { g: gid, candidate: candidateId })); },
+    async rateBook(gid, score) { ok(await sb.rpc('rate_book', { g: gid, p_score: score })); },
     async voteResults(gid) { return ok(await sb.rpc('vote_results', { g: gid })); },
     async myApplication() {
       const id = await uidNow();
