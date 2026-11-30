@@ -228,3 +228,16 @@ input[type=checkbox]:checked,input[type=radio]:checked{animation:pop .25s cubic-
 .push-box{animation:rise .4s ease both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 @media(max-width:400px){.brand span{display:none}.top-actions button,.top-actions a{padding:7px 10px}}
+.gender{display:grid;gap:6px}.glabel{font-weight:600;font-size:15px}
+.seg-radio{display:flex;gap:8px}
+.seg-radio label{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border:1px solid var(--line);border-radius:10px;font-weight:600;cursor:pointer;background:var(--card)}
+.seg-radio label:has(input:checked){border-color:var(--accent);background:light-dark(#FFF4EC,#3A2414);color:var(--accent)}
+.seg-radio input{width:18px;height:18px;min-height:0;accent-color:var(--accent)}
+.block-sec.think{border:2px solid var(--accent);background:light-dark(#FFF8F1,#10392F);box-shadow:0 6px 20px rgba(227,106,46,.12)}
+.think h2{display:flex;align-items:center;gap:8px;font-size:22px}
+.think-ico{font-size:22px}
+.think .post{position:relative;padding:14px 14px 14px 84px;background:var(--card);border:1px solid var(--line);min-height:64px}
+.think .post b{font-size:16.5px;margin-bottom:2px}
+.dday{position:absolute;left:12px;top:50%;transform:translateY(-50%);min-width:60px;text-align:center;padding:5px 6px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;font-size:13px}
+.dday.past{background:var(--soft);color:var(--muted)}
+.vote-opt.self{opacity:.6}

@@ -240,14 +240,15 @@ function openLogin() {
 }
 function viewSignup() {
   view.innerHTML = `<div class="pad"><button class="back" data-back>‹ 뒤로</button><h1>회원가입</h1>
-    <p class="muted">연락처나 이메일은 받지 않아요. 닉네임과 비밀번호만 있으면 됩니다.</p>
+    <p class="muted">연락처나 이메일은 받지 않아요. 실명 없이 닉네임으로 활동해요.</p>
     <form id="sf">
       <label>닉네임<span class="hint">카페, 카카오톡과 꼭 같은 닉네임으로 해주세요!</span><input name="nickname" required maxlength="20" autocomplete="username"></label>
       <label>비밀번호<span class="hint">자유롭게, 6자 이상</span><input name="password" type="password" required minlength="6" autocomplete="new-password"></label>
       <label>종사중이신 업종<input name="industry" required maxlength="40" placeholder="예: 금융, IT, 교육"></label>
-      <div class="row"><label>성함 <span class="opt">(선택)</span><input name="name" maxlength="20"></label>
-      <label>나이 <span class="opt">(선택)</span><input name="age" type="number" inputmode="numeric" min="1" max="120"></label></div>
-      <p class="hint">성함과 나이는 클럽장만 볼 수 있어요.</p>
+      <label>나이<input name="age" type="number" inputmode="numeric" min="1" max="120" required style="max-width:160px"></label>
+      <div class="gender"><span class="glabel">성별</span><div class="seg-radio"><label><input type="radio" name="gender" value="남성" required>남성</label><label><input type="radio" name="gender" value="여성">여성</label></div></div>
+      <label>성함 <span class="opt">(선택)</span><input name="name" maxlength="20"></label>
+      <p class="hint">성함, 나이, 성별은 클럽장만 볼 수 있어요.</p>
       <p class="err" id="serr"></p>
       <button class="btn block accent">가입하기</button>
     </form></div>`;
@@ -256,7 +257,7 @@ function viewSignup() {
     e.preventDefault();
     act(f.querySelector('button.accent'), async () => {
       try {
-        me = await store.signUp({ nickname: f.nickname.value.trim(), password: f.password.value, industry: f.industry.value.trim(), name: f.name.value.trim(), age: f.age.value ? Number(f.age.value) : null });
+        me = await store.signUp({ nickname: f.nickname.value.trim(), password: f.password.value, industry: f.industry.value.trim(), name: f.name.value.trim(), age: Number(f.age.value), gender: f.gender.value });
         toast('가입을 환영해요!'); go('home');
       } catch (err) { $('#serr').textContent = err.message; }
     });
@@ -476,6 +477,14 @@ async function viewDetail(id) {
   if (closed) html += `<p class="box" style="margin:14px 16px">모임이 종료되어 모든 내용은 보기만 할 수 있어요.</p>`;
   if (!manage && g.my_status === 'pending') html += `<p class="box" style="margin:14px 16px"><b>신청중</b>이에요. 모임장이 입금을 확인하면 확정됩니다.<br><span class="small muted">입금 계좌: ${esc(g.bank)} ${esc(g.account_no)} (${esc(g.account_holder)})</span></p>`;
 
+  // 생각할거리 (가장 눈에 띄게, 맨 위)
+  const dueOf = (p) => dayBefore(p.session_no === 2 && g.s2_at ? g.s2_at : g.s1_at);
+  const dday = (iso) => { const d = Math.ceil((new Date(iso).setHours(23, 59, 59) - Date.now()) / 864e5); return d > 0 ? `D-${d}` : d === 0 ? '오늘 마감' : '마감'; };
+  html += `<section class="block-sec think"><header><h2><span class="think-ico" aria-hidden="true">💭</span>생각할거리</h2>${manage && !closed ? '<button class="btn sm accent" id="newPost">+ 등록</button>' : ''}</header>
+    ${posts.length ? posts.map(p => `<button class="post" data-post="${esc(p.id)}"><span class="dday ${dday(dueOf(p)) === '마감' ? 'past' : ''}">${dday(dueOf(p))}</span><b>${esc(p.title)}</b>
+      <span class="small muted num">세션${p.session_no} · ${fmt(dueOf(p), false)}까지 · 눌러서 답 남기기 ›</span></button>`).join('') : `<p class="small" style="margin:0">${manage ? '세션 전에 함께 생각해 볼 질문을 올려 주세요.' : '모임장이 곧 생각할거리를 올릴 거예요.'}</p>`}
+  </section>`;
+
   // 신청자 관리 (모임장)
   if (manage) {
     html += `<section class="block-sec"><header><h2>참여자 확정/반려</h2><span class="small muted">입금 확인 순서대로 확정</span></header>
@@ -486,12 +495,6 @@ async function viewDetail(id) {
         <button class="btn sm ghost" data-st="pending" data-pid="${esc(p.id)}" ${closed ? 'disabled' : ''}>확정 취소</button></li>`).join('')}</ul></details>` : ''}
     </section>`;
   }
-
-  // 생각할거리
-  html += `<section class="block-sec"><header><h2>생각할거리</h2>${manage && !closed ? '<button class="btn sm" id="newPost">생각할거리 등록</button>' : ''}</header>
-    ${posts.length ? posts.map(p => `<button class="post" data-post="${esc(p.id)}"><b>${esc(p.title)}</b>
-      <span class="small muted num">세션${p.session_no} · 마감 ${fmt(dayBefore(p.session_no === 2 && g.s2_at ? g.s2_at : g.s1_at), false)}까지</span></button>`).join('') : '<p class="muted small" style="margin:0">아직 등록된 과제가 없어요.</p>'}
-  </section>`;
 
   // 보증금 현황/관리 (모임장은 '현재 상태 저장'을 눌러야 반영)
   const edit = manage && !closed;
@@ -512,7 +515,7 @@ async function viewDetail(id) {
         <div><dt>우수참여자 기프티콘<br><span class="small muted">합계가 ${won(MONEY.gift)} 미만이면 0원</span></dt><dd>${won(st.gift)}</dd></div>
         <div><dt>모임장 도서구입비<br><span class="small muted">최대 ${won(st.bookMax)}</span></dt><dd>${edit ? `<input id="bookCost" type="number" inputmode="numeric" min="0" max="${st.bookMax}" step="100" value="${st.book}" aria-label="도서구입비">원` : won(st.book)}</dd></div>
         <div><dt>기부금</dt><dd>${won(st.donation)}</dd></div></dl>
-      <div class="box small"><b>기부금 계좌</b><div class="account"><div><b class="num">${esc(DONATION.account)}</b><div class="muted">${esc(DONATION.bank)} (${esc(DONATION.holder)})</div></div><button class="btn sm ghost" id="copyDon">복사</button></div></div>`
+      ${manage ? `<div class="box small"><b>기부금 계좌</b><div class="account"><div><b class="num">${esc(DONATION.account)}</b><div class="muted">${esc(DONATION.bank)} (${esc(DONATION.holder)})</div></div><button class="btn sm ghost" id="copyDon">복사</button></div></div>` : ''}`
     : '<p class="muted small" style="margin:0">확정된 참여자가 생기면 보증금 표가 나타나요.</p>'}`;
   };
   html += `<section class="block-sec" id="depSec">${depHtml()}</section>`;
@@ -520,9 +523,9 @@ async function viewDetail(id) {
   // 우수 참여자 투표: 참여(확정)한 순간부터 목록이 보이고, 모임 종료 전까지 언제든 바꿀 수 있음
   // 세션에 참여한 사람(신청중·확정) 모두가 투표하고 후보가 됩니다. 모임장도 투표할 수 있어요.
   const canVote = !closed && (member || manage);
-  const cands = parts.filter(p => p.status !== 'rejected' && p.user_id !== me.id);
+  const cands = [{ user_id: g.leader_id, nickname: g.leader_nickname, lead: true }, ...parts.filter(p => p.status !== 'rejected')];
   html += `<section class="block-sec"><header><h2>우수 참여자 투표</h2><span class="small muted">참여자 모두 · 익명 · 1명 · 종료 전까지 수정 가능</span></header>
-    ${cands.length ? `<form id="vf" style="gap:8px">${cands.map(p => `<label class="vote-opt"><input type="radio" name="c" value="${esc(p.user_id)}" ${myVote === p.user_id ? 'checked' : ''} ${canVote ? '' : 'disabled'} required>${esc(p.nickname)}</label>`).join('')}
+    ${cands.length ? `<form id="vf" style="gap:8px">${cands.map(p => { const self = p.user_id === me.id; return `<label class="vote-opt ${self ? 'self' : ''}"><input type="radio" name="c" value="${esc(p.user_id)}" ${myVote === p.user_id ? 'checked' : ''} ${canVote && !self ? '' : 'disabled'} ${self ? '' : 'required'}>${esc(p.nickname)}${p.lead ? ' <span class="chip">모임장</span>' : ''}${self ? ' <span class="small muted">(나)</span>' : ''}</label>`; }).join('')}
       ${canVote ? '' : `<p class="small muted" style="margin:0">${closed ? '종료된 모임이에요.' : '세션 참여자만 투표할 수 있어요.'}</p>`}
       <div class="sheet-actions">${canVote ? `<button class="btn accent">${myVote ? '투표 수정하기' : '투표하기'}</button>` : ''}<button type="button" class="btn ghost" id="resBtn">결과보기</button></div></form>`
     : `<p class="muted small" style="margin:0">참여자가 생기면 투표 목록이 나타나요.</p><button type="button" class="btn ghost" id="resBtn">결과보기</button>`}
@@ -623,7 +626,7 @@ async function viewAdmin() {
   } else if (adminTab === 'members') {
     const ms = await store.listMembers();
     body = `<p class="pad small muted" style="padding-block:6px">전체 ${ms.length}명 · 모임장 ${ms.filter(m => m.role === 'leader').length}명</p><div class="list">${ms.map(m => `<article class="card"><h3>${esc(m.nickname)} <span class="small muted">${esc(m.industry || '')}</span></h3>
-      <p class="small muted" style="margin:0 0 8px">${m.name ? esc(m.name) : '성함 미입력'}${m.age ? ` · ${esc(m.age)}세` : ''} · ${fmt(m.created_at, false)} 가입</p>
+      <p class="small muted" style="margin:0 0 8px">${m.name ? esc(m.name) : '성함 미입력'}${m.age ? ` · ${esc(m.age)}세` : ''}${m.gender ? ` · ${esc(m.gender)}` : ''} · ${fmt(m.created_at, false)} 가입</p>
       <label class="small" style="grid-template-columns:auto 1fr;align-items:center">등급<select data-role="${esc(m.id)}" ${m.id === me.id ? 'disabled' : ''}>${['member', 'leader', 'admin'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${roleName(r)}</option>`).join('')}</select></label></article>`).join('')}</div>`;
   } else {
     const sp = gatherings.filter(g => g.kind === 'special');
@@ -639,10 +642,11 @@ async function viewAdmin() {
 
 /* ── 모임 소개(운영방침) ── */
 function viewAbout() {
-  view.innerHTML = `<section class="hero" style="text-align:left"><h1>모닝머니북클럽 운영방침</h1><p style="margin:8px 0 0">책 읽고 이야기 나누며 돈과 삶을 함께 공부하는 모임이에요. 누구나 가입할 수 있어요.</p></section>
+  view.innerHTML = `<section class="hero" style="text-align:left"><h1>모임소개</h1><p style="margin:8px 0 0">모닝머니북클럽은 책을 읽고 이야기를 나눌 수 있는,<br>누구나 참여하고 모집할 수 있는 공간이에요.</p></section>
   <div class="pad about">
     <h2>이렇게 참여해요</h2>
-    <ol><li>홈의 <b>참여하기</b>에서 모임을 고르고, 모임장 계좌로 보증금 ${won(MONEY.deposit)}을 입금해요.</li>
+    <ol><li>우측 상단 <b>로그인</b> 버튼을 통해 개인정보 필요 없는 회원가입을 해요.</li>
+      <li>홈의 <b>참여하기</b>에서 모임을 고르고, 모임장 계좌로 보증금 ${won(MONEY.deposit)}을 입금해요.</li>
       <li><b>참여하기</b> 버튼을 누르면 "신청중"이 되고, 모임장이 입금 순서대로 확정해요.</li>
       <li>세션 전날까지 생각할거리에 답을 남기고, 세션에서 이야기를 나눠요.</li>
       <li>모임이 끝나면 우수 참여자를 익명으로 투표하고, 남은 보증금을 돌려받아요.</li></ol>
@@ -654,10 +658,14 @@ function viewAbout() {
       <li><b>모임장 도서구입비</b>: 남은 금액 안에서</li>
       <li><b>기부</b>: 그래도 남은 금액은 전액 기부해요</li></ol>
     <div class="box"><b>기부처</b><div class="account"><div><b class="num">${esc(DONATION.account)}</b><div class="small muted">${esc(DONATION.bank)} (${esc(DONATION.holder)})</div></div></div></div>
-    <h2>모임장이 되려면</h2>
-    <p>세션에 1번 이상 참여한 클럽원이라면 누구나 신청할 수 있어요. 우측 상단 <b>모임장 신청하기</b>로 신청하면 1~2일 안에 클럽장이 승인해요.</p>
+    <h2>이렇게 새로운 모임을 모집할 수 있어요</h2>
+    <ol><li>세션에 1번 이상 참여한 클럽원이라면 누구나 우측 상단 <b>모임장 신청하기</b>로 신청할 수 있어요.</li>
+      <li>1~2일 안에 클럽장이 승인하면 홈의 <b>모집하기</b> 탭이 열려요.</li>
+      <li><b>+ 새 모임 모집하기</b>에서 분야, 책 제목과 표지 사진, 세션 일정, 장소, 인원, 보증금 받을 계좌를 입력하면 참여하기 목록에 올라가요.</li>
+      <li>입금이 확인된 순서대로 참여자를 확정하고, 생각할거리를 올리고, 세션이 끝나면 보증금을 정산해요.</li></ol>
+    ${dutiesBox()}
     <h2>개인정보</h2>
-    <p>가입에는 닉네임, 비밀번호, 업종만 필요해요. 연락처와 이메일은 받지 않고, 성함과 나이는 선택이며 클럽장만 볼 수 있어요.</p>
+    <p>가입에는 닉네임, 비밀번호, 업종, 나이, 성별이 필요해요. 연락처와 이메일은 받지 않아요. 성함은 선택이고, 성함·나이·성별은 클럽장만 볼 수 있어요.</p>
     ${LINKS.kakaoOpenChat ? `<a class="btn block" href="${esc(LINKS.kakaoOpenChat)}" target="_blank" rel="noopener">공지 및 각종안내 오픈채팅 들어가기</a>` : ''}
   </div>`;
 }

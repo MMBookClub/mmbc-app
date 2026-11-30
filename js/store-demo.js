@@ -56,10 +56,10 @@ export const demoStore = {
   mode: 'demo',
   async init() { load(); },
   async me() { const d = load(); return pub(d.users.find(u => u.id === sessionUserId)) || null; },
-  async signUp({ nickname, password, industry, name, age }) {
+  async signUp({ nickname, password, industry, name, age, gender }) {
     const d = load();
     if (d.users.some(u => u.nickname === nickname)) fail('이미 사용 중인 닉네임입니다');
-    const u = { id: uid(), nickname, password, industry, name, age, role: 'member', created_at: now() };
+    const u = { id: uid(), nickname, password, industry, name, age, gender, role: 'member', created_at: now() };
     d.users.push(u); save(); sessionUserId = u.id; safeSet(SESSION_KEY, u.id); return pub(u);
   },
   async signIn(nickname, password) {
@@ -152,7 +152,7 @@ export const demoStore = {
     const u = d.users.find(x => x.id === a.user_id); if (approve && u.role === 'member') u.role = 'leader'; save();
   },
   async listMembers() {
-    return load().users.map(u => ({ id: u.id, nickname: u.nickname, industry: u.industry, role: u.role, created_at: u.created_at, name: u.name, age: u.age }));
+    return load().users.map(u => ({ id: u.id, nickname: u.nickname, industry: u.industry, role: u.role, created_at: u.created_at, name: u.name, age: u.age, gender: u.gender }));
   },
   async setRole(id, role) {
     const d = load(); if (id === sessionUserId) fail('내 등급은 바꿀 수 없습니다');

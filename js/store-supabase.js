@@ -32,9 +32,9 @@ export function makeSupabaseStore(cfg) {
       const p = ok(await sb.from('profiles').select('id,nickname,role,industry').eq('id', id).maybeSingle());
       return p;
     },
-    async signUp({ nickname, password, industry, name, age }) {
+    async signUp({ nickname, password, industry, name, age, gender }) {
       const email = await nickToEmail(nickname);
-      const r = ok(await sb.auth.signUp({ email, password, options: { data: { nickname: nickname.trim(), industry, name: name || '', age: age ? String(age) : '' } } }));
+      const r = ok(await sb.auth.signUp({ email, password, options: { data: { nickname: nickname.trim(), industry, name: name || '', age: age ? String(age) : '', gender: gender || '' } } }));
       if (!r.session) throw new Error('가입은 됐지만 로그인되지 않았습니다. Supabase에서 이메일 확인(Confirm email)을 꺼 주세요.');
       return this.me();
     },

@@ -16,7 +16,8 @@ create table public.profiles (
 create table public.member_private (
   id uuid primary key references public.profiles(id) on delete cascade,
   name text,
-  age int check (age is null or age between 1 and 120)
+  age int check (age is null or age between 1 and 120),
+  gender text
 );
 
 -- 가입하면 auth.users 에 만들어진 계정으로 프로필 자동 생성
@@ -25,8 +26,9 @@ language plpgsql security definer set search_path = public as $$
 begin
   insert into public.profiles (id, nickname, industry)
   values (new.id, trim(new.raw_user_meta_data->>'nickname'), coalesce(new.raw_user_meta_data->>'industry',''));
-  insert into public.member_private (id, name, age)
-  values (new.id, nullif(new.raw_user_meta_data->>'name',''), nullif(new.raw_user_meta_data->>'age','')::int);
+  insert into public.member_private (id, name, age, gender)
+  values (new.id, nullif(new.raw_user_meta_data->>'name',''), nullif(new.raw_user_meta_data->>'age','')::int,
+          nullif(new.raw_user_meta_data->>'gender',''));
   return new;
 end $$;
 create trigger on_auth_user_created after insert on auth.users
@@ -234,9 +236,9 @@ begin
 end $$;
 
 create or replace function public.list_members() returns table
-  (id uuid, nickname text, industry text, role text, created_at timestamptz, name text, age int)
+  (id uuid, nickname text, industry text, role text, created_at timestamptz, name text, age int, gender text)
 language sql stable security definer set search_path = public as $$
-  select p.id, p.nickname, p.industry, p.role, p.created_at, m.name, m.age
+  select p.id, p.nickname, p.industry, p.role, p.created_at, m.name, m.age, m.gender
   from profiles p left join member_private m on m.id = p.id
   where public.is_admin() order by p.created_at desc
 $$;
@@ -248,7 +250,8 @@ begin
     raise exception '세션 참여자만 투표할 수 있습니다'; end if;
   if exists (select 1 from gatherings where id = g and status = 'closed') then
     raise exception '종료된 모임입니다'; end if;
-  if not exists (select 1 from participations where gathering_id = g and user_id = candidate and status <> 'rejected') then
+  if not exists (select 1 from participations where gathering_id = g and user_id = candidate and status <> 'rejected')
+     and not exists (select 1 from gatherings where id = g and leader_id = candidate) then
     raise exception '후보가 아닙니다'; end if;
   if candidate = auth.uid() then raise exception '자기 자신에게는 투표할 수 없습니다'; end if;
   insert into votes (gathering_id, voter_id, candidate_id) values (g, auth.uid(), candidate)
