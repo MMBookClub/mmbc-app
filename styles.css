@@ -276,3 +276,49 @@ input[type=checkbox]:checked,input[type=radio]:checked{animation:pop .25s cubic-
 details.hint summary{cursor:pointer;text-decoration:underline}
 [hidden]{display:none!important}
 .box.online-note{border:1px solid #2D8CFF;background:light-dark(#EEF5FF,#0F2A4A)}
+
+/* ── 2026-12-01 정리: 한국어 줄바꿈, 카드 색 단순화(녹색·크림 + 버튼만 주황), 배치 ── */
+body{word-break:keep-all;overflow-wrap:break-word;line-break:strict}
+p,li,dd,.hint,.small,label{text-wrap:pretty}
+h1,h2,h3,.slogan{text-wrap:balance}
+.num,.chip,.btn,.seg button,.tabs a,.dday{word-break:keep-all;white-space:nowrap}
+.btn{white-space:normal;text-align:center}
+.seg button{padding:10px 4px;font-size:15px;letter-spacing:-.01em}
+.hero-links small{font-size:11px;letter-spacing:-.02em;overflow-wrap:anywhere}
+.hero-links a,.hero-links button{padding:10px 4px}
+
+/* 카드: 책갈피는 모두 짙은 녹색, 칩은 녹색 계열 한 가지 */
+.card::before,.card.special::before{background:var(--green2)}
+.card.ended::before{background:var(--line)}
+.chip{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:600}
+.chip.open{background:light-dark(#E8F1EC,#12493A);border-color:transparent;color:light-dark(var(--green2),#CFE7D9)}
+.chip.pending{background:var(--cream);border-color:transparent;color:var(--green)}
+.chip.confirmed{background:var(--green2);border-color:transparent;color:var(--cream)}
+.chip.full,.chip.ended{background:var(--soft);border-color:transparent;color:var(--muted)}
+.chip.online{background:transparent;border:1px solid light-dark(var(--green2),#CFE7D9);color:light-dark(var(--green2),#CFE7D9)}
+.detail-head .chip,.detail-head .chips .chip{background:rgba(244,228,193,.14);border-color:transparent;color:var(--cream)}
+.detail-head .chip.online{border:1px solid rgba(244,228,193,.6);background:transparent;color:var(--cream)}
+.bar i{background:var(--green2)}
+:root[data-theme=dark] .bar i{background:var(--cream)}
+@media (prefers-color-scheme:dark){.bar i{background:var(--cream)}}
+.card h3{font-size:19px;margin:4px 0 10px;line-height:1.3}
+.meta{gap:4px 14px}
+
+/* 카드 아래: 인원 + 막대는 왼쪽에 함께, 버튼은 오른쪽 */
+.card-foot{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"count btn" "bar btn";column-gap:16px;row-gap:6px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.card-foot>span{grid-area:count}
+.card-foot>.bar{grid-area:bar;max-width:240px;width:100%}
+.card-foot>.btn{grid-area:btn}
+
+/* 넓은 화면(태블릿): 카드 2열, 여백 넉넉히 */
+@media (min-width:860px){
+  main{max-width:900px}
+  .hero{border-radius:0 0 32px 32px}
+  .list{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .seg{max-width:560px;margin-left:auto;margin-right:auto}
+  .pad,.about{max-width:680px;margin-left:auto;margin-right:auto}
+  .detail-head>*{max-width:680px;margin-left:auto;margin-right:auto}.detail-head>.back{display:block;width:100%;text-align:left}
+  .block-sec,.rate,.zoom-wrap{max-width:680px;margin-left:auto;margin-right:auto}
+}
+.flow div{line-height:1.35}
+.about p{text-wrap:pretty}

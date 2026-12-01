@@ -535,7 +535,7 @@ async function viewDetail(id) {
   if (!manage && g.my_status === 'pending') html += `<div class="pend" style="margin:14px 16px;display:grid;gap:8px"><p style="margin:0"><b>신청중</b>이에요. 아래 계좌로 입금하면 모임장이 확인 후 확정해요.</p>${g.account_no ? accountBox(g) : ''}</div>`;
 
   // 줌 입장 (온라인 모임)
-  if (g.online && !closed) html += `<div style="margin:14px 16px">${zoomBox(g)}${manage ? `<details class="zoom-edit"><summary class="small">${g.zoom_url ? '줌 링크 바꾸기' : '줌 링크 올리기'}</summary>
+  if (g.online && !closed) html += `<div class="zoom-wrap" style="margin:14px 16px">${zoomBox(g)}${manage ? `<details class="zoom-edit"><summary class="small">${g.zoom_url ? '줌 링크 바꾸기' : '줌 링크 올리기'}</summary>
     <form id="zf" class="row" style="margin-top:8px"><input name="zoom_url" type="url" inputmode="url" required placeholder="https://zoom.us/j/..." value="${esc(g.zoom_url || '')}"><button class="btn sm">저장</button></form></details>` : ''}</div>`;
 
   // 책 별점 (참여자·모임장, 생각할거리 위)
@@ -757,7 +757,7 @@ async function viewAdmin() {
 
 /* ── 모임 소개(운영방침) ── */
 function viewAbout() {
-  view.innerHTML = `<section class="hero" style="text-align:left"><h1>모임소개</h1><p style="margin:8px 0 0">모닝머니북클럽은 책을 읽고 이야기를 나눌 수 있는,<br>누구나 참여하고 모집할 수 있는 공간이에요.</p></section>
+  view.innerHTML = `<section class="hero" style="text-align:left"><h1>모임소개</h1><p style="margin:8px 0 0">모닝머니북클럽은 책을 읽고 이야기를 나눌 수 있는, 누구나 참여하고 모집할 수 있는 공간이에요.</p></section>
   <div class="pad about">
     <h2>이렇게 참여해요</h2>
     <ol><li>우측 상단 <b>로그인</b> 버튼을 통해 개인정보 필요 없는 회원가입을 해요.</li>
