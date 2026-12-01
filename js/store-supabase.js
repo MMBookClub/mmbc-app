@@ -72,7 +72,7 @@ export function makeSupabaseStore(cfg) {
     },
     async comments(postId) {
       const rows = ok(await sb.from('comments').select('*, profiles(nickname)').eq('post_id', postId).order('created_at'));
-      return rows.map(r => ({ ...r, nickname: r.profiles?.nickname || '' }));
+      return rows.map(r => ({ ...r, nickname: r.profiles?.nickname || '탈퇴회원' }));
     },
     async addComment(postId, body) { ok(await sb.from('comments').insert({ post_id: postId, body, user_id: await uidNow() })); },
     async myVote(gid) {

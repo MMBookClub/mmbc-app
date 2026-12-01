@@ -236,7 +236,7 @@ function renderTop() {
     async sh => {
       $('#out', sh).addEventListener('click', async () => { await disablePushQuiet(); await store.signOut(); me = null; closeModal(); toast('로그아웃했어요'); route(); });
       pushBox($('#pushRow', sh), { always: true });
-      $('#leave', sh).addEventListener('click', () => confirmBox('정말 탈퇴할까요?', '내 정보(닉네임, 업종, 연령대, 성별)와 참여 기록, 댓글, 투표가 모두 삭제되고 되돌릴 수 없어요. 진행 중인 내 모임이 있다면 먼저 종료해 주세요.', '탈퇴하기', '취소', async () => {
+      $('#leave', sh).addEventListener('click', () => confirmBox('정말 탈퇴할까요?', '내 정보(닉네임, 업종, 연령대, 성별)와 참여 기록, 투표는 삭제되고 되돌릴 수 없어요. 생각할거리 답글과 책 별점은 모임 기록으로 남고 "탈퇴회원"으로 보여요. 진행 중인 내 모임이 있다면 먼저 종료해 주세요.', '탈퇴하기', '취소', async () => {
         try { await disablePushQuiet(); await store.deleteAccount(); me = null; closeModal(); toast('탈퇴했어요. 그동안 함께해 주셔서 고마워요'); go('home'); route(); }
         catch (err) { closeModal(); toast(err.message); }
       }));
@@ -278,7 +278,7 @@ function viewSignup() {
       <label>연령대<select name="age_group" required><option value="">선택해 주세요</option>${AGE_GROUPS.map(a => `<option>${a}</option>`).join('')}</select></label>
       <div class="gender"><span class="glabel">성별</span><div class="seg-radio"><label><input type="radio" name="gender" value="남성" required>남성</label><label><input type="radio" name="gender" value="여성">여성</label></div></div>
       <p class="hint">연령대와 성별은 클럽장만 볼 수 있어요.</p>
-      <label class="consent"><input type="checkbox" name="agree" required><span>닉네임, 업종, 연령대, 성별은 <b>모임 운영에만</b> 쓰고, 탈퇴하면 바로 삭제돼요. 이름과 연락처는 받지 않아요. <b>(동의 필수)</b></span></label>
+      <label class="consent"><input type="checkbox" name="agree" required><span>닉네임, 업종, 연령대, 성별은 <b>모임 운영에만</b> 쓰고, 탈퇴하면 바로 삭제돼요. 이름과 연락처는 받지 않아요. 단, <b>생각할거리 답글과 책 별점</b>은 모임 기록으로 남고 탈퇴 후에는 '탈퇴회원'으로 보여요. <b>(동의 필수)</b></span></label>
       <p class="err" id="serr"></p>
       <button class="btn block accent">가입하기</button>
     </form></div>`;
@@ -780,7 +780,7 @@ function viewAbout() {
       <li>입금이 확인된 순서대로 참여자를 확정하고, 생각할거리를 올리고, 세션이 끝나면 보증금을 정산해요.</li></ol>
     ${dutiesBox()}
     ${LINKS.kakaoOpenChat ? `<a class="btn block" href="${esc(LINKS.kakaoOpenChat)}" target="_blank" rel="noopener">공지 및 각종안내 오픈채팅 들어가기</a>` : ''}
-    <p class="fineprint">개인정보 안내 · 가입에는 닉네임, 비밀번호, 업종, 연령대, 성별만 받고 이름, 연락처, 이메일은 받지 않아요. 연령대와 성별은 클럽장만 볼 수 있고 모임 운영에만 써요. 내 닉네임 → 탈퇴하기를 누르면 바로 삭제돼요. 모임장 계좌는 그 모임 참여자에게만 보이고 모임 종료 시 자동으로 지워져요.</p>
+    <p class="fineprint">개인정보 안내 · 가입에는 닉네임, 비밀번호, 업종, 연령대, 성별만 받고 이름, 연락처, 이메일은 받지 않아요. 연령대와 성별은 클럽장만 볼 수 있고 모임 운영에만 써요. 내 닉네임 → 탈퇴하기를 누르면 바로 삭제되고, 생각할거리 답글과 책 별점은 모임 기록으로 남아 '탈퇴회원'으로 보여요. 모임장 계좌는 그 모임 참여자에게만 보이고 모임 종료 시 자동으로 지워져요.</p>
   </div>`;
 }
 

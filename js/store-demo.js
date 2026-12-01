@@ -78,8 +78,8 @@ export const demoStore = {
     if (d.gatherings.some(g => g.leader_id === me && g.status !== 'closed')) fail('진행 중인 내 모임을 먼저 종료해 주세요');
     d.gatherings.forEach(g => { if (g.leader_id === me) g.leader_id = null; });
     d.users = d.users.filter(u => u.id !== me); d.participations = d.participations.filter(p => p.user_id !== me);
-    d.comments = d.comments.filter(c => c.user_id !== me); d.votes = d.votes.filter(v => v.voter_id !== me && v.candidate_id !== me);
-    d.applications = d.applications.filter(a => a.user_id !== me); d.ratings = (d.ratings || []).filter(r => r.user_id !== me); save(); sessionUserId = null; safeSet(SESSION_KEY, '');
+    d.comments.forEach(c => { if (c.user_id === me) c.user_id = null; }); d.votes = d.votes.filter(v => v.voter_id !== me && v.candidate_id !== me);
+    d.applications = d.applications.filter(a => a.user_id !== me); (d.ratings || []).forEach(r => { if (r.user_id === me) r.user_id = null; }); save(); sessionUserId = null; safeSet(SESSION_KEY, '');
   },
   async resetDemo() { mem = seed(); save(); sessionUserId = null; safeSet(SESSION_KEY, ''); },
 
@@ -139,7 +139,7 @@ export const demoStore = {
   },
   async comments(postId) {
     const d = load();
-    return d.comments.filter(c => c.post_id === postId).map(c => ({ ...c, nickname: d.users.find(u => u.id === c.user_id)?.nickname || '' }))
+    return d.comments.filter(c => c.post_id === postId).map(c => ({ ...c, nickname: d.users.find(u => u.id === c.user_id)?.nickname || '탈퇴회원' }))
       .sort((a, b) => a.created_at.localeCompare(b.created_at));
   },
   async addComment(postId, body) { const d = load(); d.comments.push({ id: uid(), post_id: postId, user_id: sessionUserId, body, created_at: now() }); save(); },
