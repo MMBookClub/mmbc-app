@@ -195,7 +195,8 @@ function zoomBox(g) {
   if (!g.online || g.status === 'closed') return '';
   const dates = [g.s1_at, g.s2_at].filter(Boolean).map(d => new Date(d));
   const live = dates.some(d => Date.now() > d - 2 * 3600e3 && Date.now() < +d + 3 * 3600e3);
-  if (!g.zoom_url) return `<div class="zoom ${live ? 'live' : ''}"><b>온라인(줌) 모임</b><span class="small">모임장이 곧 줌 링크를 올릴 거예요.</span></div>`;
+  // 줌 주소가 아닌 링크(javascript: 등)는 버튼으로 만들지 않음
+  if (!g.zoom_url || !ZOOM_RE.test(g.zoom_url)) return `<div class="zoom ${live ? 'live' : ''}"><b>온라인(줌) 모임</b><span class="small">모임장이 곧 줌 링크를 올릴 거예요.</span></div>`;
   return `<div class="zoom ${live ? 'live' : ''}"><div><b>${live ? '지금 줌 모임 시간이에요' : '온라인(줌) 모임'}</b><span class="small">${live ? '아래 버튼을 눌러 바로 들어오세요' : '세션 시간에 이 버튼으로 들어와요'}</span></div>
     <a class="btn ${live ? 'accent' : ''} block" href="${esc(g.zoom_url)}" target="_blank" rel="noopener">줌 입장하기</a></div>`;
 }

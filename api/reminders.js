@@ -5,6 +5,9 @@ import { admin, sendTo, firstTime, fmtKST, kst } from './_push.js';
 const dayNo = (d) => Math.floor(d.getTime() / 864e5); // 한국 날짜 기준 일 번호
 
 export default async function handler(req, res) {
+  // Vercel 환경 변수 CRON_SECRET 이 있으면, Vercel Cron 이 보낸 요청만 받습니다
+  const secret = process.env.CRON_SECRET;
+  if (secret && req.headers.authorization !== `Bearer ${secret}`) return res.status(401).json({ error: 'unauthorized' });
   try {
     const db = admin();
     const today = dayNo(kst(new Date().toISOString()));
