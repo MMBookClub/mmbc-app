@@ -5,14 +5,13 @@ PICTURE: 로고의 펼친 책 마크가 녹색 표지 띠 위에 크게 놓인 �
 COLOUR and TYPE: 로고의 짙은 녹색 + 크림, 포인트는 아침 해 주황. IBM Plex Sans KR.
 LAYOUT: 휴대폰 한 손 사용 기준 한 열, 하단 탭 3개, 넓은 화면은 가운데 640px.
 */
-:root{color-scheme:light dark;
+:root{color-scheme:light;  /* 2026-12-04: 휴대폰 다크 모드에서도 항상 밝은 화면 */
   --green:#06352B;--green2:#0C4A3C;--cream:#F4E4C1;
   --bg:light-dark(#FBF7EE,#03231C);--card:light-dark(#FFFFFF,#073B30);--ink:light-dark(#10261F,#F4E9D2);
   --muted:light-dark(#5E6E66,#B9C2B6);--line:light-dark(#E6DECC,#1E5446);--soft:light-dark(#F3EBDB,#0A3F33);
   --accent:#E36A2E;--accent-ink:#fff;--ok:light-dark(#1F7A4D,#7FD6A4);--warn:light-dark(#A65A00,#FFC27A);--bad:light-dark(#B3261E,#FF9C94);
   --primary:light-dark(#06352B,#F4E4C1);--primary-ink:light-dark(#F4E4C1,#06352B);
   --safe-b:env(safe-area-inset-bottom,0px)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;padding-bottom:calc(76px + var(--safe-b))}
@@ -299,8 +298,6 @@ h1,h2,h3,.slogan{text-wrap:balance}
 .detail-head .chip,.detail-head .chips .chip{background:rgba(244,228,193,.14);border-color:transparent;color:var(--cream)}
 .detail-head .chip.online{border:1px solid rgba(244,228,193,.6);background:transparent;color:var(--cream)}
 .bar i{background:var(--green2)}
-:root[data-theme=dark] .bar i{background:var(--cream)}
-@media (prefers-color-scheme:dark){.bar i{background:var(--cream)}}
 .card h3{font-size:19px;margin:4px 0 10px;line-height:1.3}
 .meta{gap:4px 14px}
 
