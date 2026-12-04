@@ -288,7 +288,9 @@ function viewSignup() {
     e.preventDefault();
     act(f.querySelector('button.accent'), async () => {
       try {
-        me = await store.signUp({ nickname: f.nickname.value.trim(), password: f.password.value, industry: f.industry.value.trim(), age_group: f.age_group.value, gender: f.gender.value });
+        const nick = f.nickname.value.trim();
+        if (nick.replace(/[\s\p{P}\p{S}]/gu, '').includes('클럽장') && !['클럽장', '부클럽장'].includes(nick)) throw new Error('"클럽장"이 들어간 닉네임은 운영진만 쓸 수 있어요. 다른 닉네임을 골라 주세요');
+        me = await store.signUp({ nickname: nick, password: f.password.value, industry: f.industry.value.trim(), age_group: f.age_group.value, gender: f.gender.value });
         toast('가입을 환영해요!'); go('home');
       } catch (err) { $('#serr').textContent = err.message; }
     });
