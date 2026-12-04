@@ -319,10 +319,10 @@ async function viewHome() {
   view.innerHTML = `<section class="hero">
       <img src="icons/mark.png" alt="MMBC 로고" width="360" height="226">
       <p class="slogan">재테크의 왕도는 독서입니다.</p>
-    </section>
-    <div class="hero-links"><a href="#about">${ICON.about}운영방침<small>모임 소개</small></a>
+      <div class="hero-links"><a href="#about">${ICON.about}운영방침<small>모임 소개</small></a>
       ${link(LINKS.instagram, 'instagram', '인스타그램', '@m.m.bookclub')}${link(LINKS.threads, 'threads', '쓰레드', '@m.m.bookclub')}
       ${link(LINKS.kakaoOpenChat, 'kakao', '공지 및 각종안내', '카카오톡 오픈채팅')}${link(LINKS.clubOwner, 'owner', '클럽장이 생각하는 곳', '')}</div>
+    </section>
     <div class="seg" role="tablist"><button role="tab" aria-selected="${homeTab === 'join'}" data-ht="join">참여하기</button><button role="tab" aria-selected="${homeTab === 'recruit'}" data-ht="recruit">모집하기</button><button role="tab" aria-selected="${homeTab === 'done'}" data-ht="done">완료된 모임</button></div>
     <div id="tabBody">${tabBody}</div>
     <div class="section-title"><h2>특별세션</h2><span class="small muted">초대 연사와 함께</span></div>
@@ -760,7 +760,7 @@ async function viewAdmin() {
 
 /* ── 모임 소개(운영방침) ── */
 function viewAbout() {
-  view.innerHTML = `<section class="page-head"><h1>모임소개</h1><p style="margin:8px 0 0">모닝머니북클럽은 책을 읽고 이야기를 나눌 수 있는, 누구나 참여하고 모집할 수 있는 공간이에요.</p></section>
+  view.innerHTML = `<section class="hero" style="text-align:left"><h1>모임소개</h1><p style="margin:8px 0 0">모닝머니북클럽은 책을 읽고 이야기를 나눌 수 있는, 누구나 참여하고 모집할 수 있는 공간이에요.</p></section>
   <div class="pad about">
     <h2>이렇게 참여해요</h2>
     <ol><li>우측 상단 <b>로그인</b> 버튼을 통해 개인정보 필요 없는 회원가입을 해요.</li>
@@ -813,7 +813,7 @@ async function route() {
   await refresh().catch(e => toast(e.message)); window.scrollTo(0, 0); await render();
   view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
 }
-function skeleton() { return `<div class="hero" style="min-height:190px"></div><div class="list" style="margin-top:18px">${'<div class="card sk"><i></i><i></i><i></i></div>'.repeat(3)}</div>`; }
+function skeleton() { return `<div class="hero" style="min-height:300px"></div><div class="list" style="margin-top:18px">${'<div class="card sk"><i></i><i></i><i></i></div>'.repeat(3)}</div>`; }
 
 /* ── 움직임: 누를 때 물결, 축하 효과, 카드 순차 등장, 탭 표시 이동, 숫자 카운트 ── */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
