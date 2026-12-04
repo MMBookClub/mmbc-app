@@ -11,7 +11,7 @@ window.MMBC_CONFIG = {
   links: {
     instagram: 'https://www.instagram.com/m.m.bookclub/',
     threads: 'https://www.threads.com/@m.m.bookclub',
-    kakaoOpenChat: 'https://open.kakao.com/o/gvvh4uzh',
+    kakaoOpenChat: 'https://open.kakao.com/o/gcvWqYZi',
     clubOwner: '',   // "클럽장이 생각하는 곳" 버튼 주소
   },
 
