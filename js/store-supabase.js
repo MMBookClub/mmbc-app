@@ -32,9 +32,9 @@ export function makeSupabaseStore(cfg) {
       const p = ok(await sb.from('profiles').select('id,nickname,role,industry').eq('id', id).maybeSingle());
       return p;
     },
-    async signUp({ nickname, password, industry, age_group, gender }) {
+    async signUp({ nickname, password, industry, age_group, gender, work_area }) {
       const email = await nickToEmail(nickname);
-      const r = ok(await sb.auth.signUp({ email, password, options: { data: { nickname: nickname.trim(), industry, age_group: age_group || '', gender: gender || '' } } }));
+      const r = ok(await sb.auth.signUp({ email, password, options: { data: { nickname: nickname.trim(), industry, age_group: age_group || '', gender: gender || '', work_area: work_area || '' } } }));
       if (!r.session) throw new Error('가입은 됐지만 로그인되지 않았습니다. Supabase에서 이메일 확인(Confirm email)을 꺼 주세요.');
       return this.me();
     },
@@ -42,6 +42,8 @@ export function makeSupabaseStore(cfg) {
       ok(await sb.auth.signInWithPassword({ email: await nickToEmail(nickname), password })); return this.me();
     },
     async signOut() { await sb.auth.signOut(); },
+    async myWorkArea() { return ok(await sb.rpc('my_work_area')); },
+    async setMyWorkArea(area) { ok(await sb.rpc('set_my_work_area', { area: area || '' })); },
     async deleteAccount() { ok(await sb.rpc('delete_my_account')); await sb.auth.signOut().catch(() => { }); },
 
     async savePush(sub) {
