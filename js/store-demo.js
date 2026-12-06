@@ -10,8 +10,8 @@ function safeGet(k) { try { return localStorage.getItem(k); } catch { return nul
 function safeSet(k, v) { try { localStorage.setItem(k, v); } catch { /* 저장 불가 환경 */ } }
 
 function seed() {
-  const U = (nickname, role, industry) => ({ id: uid(), nickname, password: 'demo1234', role, industry, name: '', age: null, created_at: now() });
-  const tony = U('TONY', 'admin', '금융'), minji = U('민지', 'leader', '회계'), junho = U('준호', 'member', 'IT');
+  const U = (nickname, role, industry, work_area) => ({ id: uid(), nickname, password: 'demo1234', role, industry, work_area, name: '', age: null, created_at: now() });
+  const tony = U('TONY', 'admin', '금융', '여의도'), minji = U('민지', 'leader', '회계', '공덕·마포'), junho = U('준호', 'member', 'IT', '판교·분당');
   const others = ['서연', '도윤', '하은', '지후', '수아'].map((n, i) => U(n, 'member', ['교육', '제조', '의료', '디자인', '공무원'][i]));
   const users = [tony, minji, junho, ...others];
   const G = (o) => ({ id: uid(), kind: 'regular', inviter: '', description: '', bank: '카카오뱅크', account_no: '3333-01-2345678', account_holder: o.leader.nickname,
@@ -61,16 +61,22 @@ export const demoStore = {
   mode: 'demo',
   async init() { load(); },
   async me() { const d = load(); return pub(d.users.find(u => u.id === sessionUserId)) || null; },
-  async signUp({ nickname, password, industry, age_group, gender }) {
+  async signUp({ nickname, password, industry, age_group, gender, work_area }) {
     const d = load();
     if (d.users.some(u => u.nickname === nickname)) fail('이미 사용 중인 닉네임입니다');
-    const u = { id: uid(), nickname, password, industry, age_group, gender, role: 'member', created_at: now() };
+    if (!work_area || !work_area.trim()) fail('근무 지역을 선택해 주세요');
+    const u = { id: uid(), nickname, password, industry, age_group, gender, work_area: work_area.trim().slice(0, 20), role: 'member', created_at: now() };
     d.users.push(u); save(); sessionUserId = u.id; safeSet(SESSION_KEY, u.id); return pub(u);
   },
   async signIn(nickname, password) {
     const d = load(); const u = d.users.find(x => x.nickname === nickname && x.password === password);
     if (!u) fail('닉네임 또는 비밀번호가 맞지 않습니다');
     sessionUserId = u.id; safeSet(SESSION_KEY, u.id); return pub(u);
+  },
+  async myWorkArea() { return load().users.find(u => u.id === sessionUserId)?.work_area || null; },
+  async setMyWorkArea(area) {
+    const d = load(); const u = d.users.find(x => x.id === sessionUserId); if (!u) fail('로그인이 필요합니다');
+    u.work_area = (area || '').trim().slice(0, 20) || null; save();
   },
   async signOut() { sessionUserId = null; safeSet(SESSION_KEY, ''); },
   async deleteAccount() {
@@ -179,7 +185,7 @@ export const demoStore = {
     const u = d.users.find(x => x.id === a.user_id); if (approve && u.role === 'member') u.role = 'leader'; save();
   },
   async listMembers() {
-    return load().users.map(u => ({ id: u.id, nickname: u.nickname, industry: u.industry, role: u.role, created_at: u.created_at, age_group: u.age_group, gender: u.gender }));
+    return load().users.map(u => ({ id: u.id, nickname: u.nickname, industry: u.industry, role: u.role, created_at: u.created_at, age_group: u.age_group, gender: u.gender, work_area: u.work_area || null }));
   },
   async setRole(id, role) {
     const d = load(); if (id === sessionUserId) fail('내 등급은 바꿀 수 없습니다');

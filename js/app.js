@@ -7,6 +7,7 @@ const MONEY = { deposit: 20000, absent: 10000, late: 5000, homework: 5000, gift:
 const DONATION = CFG.donation || { bank: 'KB국민은행', holder: '어린이재단', account: '102790-71-190660' };
 const LINKS = CFG.links || {};
 const CATEGORIES = ['경제', '인문', '특정산업', '세금', '부업', '기타'];
+const WORK_AREAS = ['여의도', '공덕·마포', '광화문·시청·종로', '강남·역삼·선릉', '성수·건대', '판교·분당'];
 const AGE_GROUPS = ['10대 후반', ...[2, 3, 4, 5].flatMap(d => ['초반', '중반', '후반'].map(x => `${d}0대 ${x}`)), '60대 이상'];
 const DUTIES = ['첫 세션일로부터 최소 10일 전 모집 등록', '보증금 입금을 수시로 확인하여 참여인원 확정', '카톡방에서 과제 및 참여일정 수시로 공지',
   '당일 세션 진행 및 보증금 계산', '세션 후 우수 참여자 투표 안내 및 우수참여자 기프티콘 구매 및 발송', '보증금 최종 계산 후 환급 및 잔여 보증금 기부'];
@@ -231,13 +232,20 @@ function renderTop() {
   $('#loginBtn', t)?.addEventListener('click', openLogin);
   $('#meBtn', t)?.addEventListener('click', () => openModal(`<h2>${esc(me.nickname)}님</h2>
     <p style="margin:0" class="muted">등급: ${roleName(me.role)}${me.industry ? ` · ${esc(me.industry)}` : ''}</p>
+    <form id="waf" style="margin-top:12px"><div id="waBox"><p class="small muted">근무 지역 불러오는 중…</p></div></form>
     <div id="pushRow" style="margin:0 -16px"></div>
     <div class="sheet-actions"><button class="btn ghost" data-close>닫기</button><button class="btn" id="out">로그아웃</button></div>
     <button class="linkish" id="leave">탈퇴하기</button>`,
     async sh => {
       $('#out', sh).addEventListener('click', async () => { await disablePushQuiet(); await store.signOut(); me = null; closeModal(); toast('로그아웃했어요'); route(); });
       pushBox($('#pushRow', sh), { always: true });
-      $('#leave', sh).addEventListener('click', () => confirmBox('정말 탈퇴할까요?', '내 정보(닉네임, 업종, 연령대, 성별)와 참여 기록, 투표는 삭제되고 되돌릴 수 없어요. 생각할거리 답글과 책 별점은 모임 기록으로 남고 "탈퇴회원"으로 보여요. 진행 중인 내 모임이 있다면 먼저 종료해 주세요.', '탈퇴하기', '취소', async () => {
+      store.myWorkArea().then(cur => {
+        const wf = $('#waf', sh); if (!wf) return;
+        $('#waBox', sh).innerHTML = `${workAreaField(cur || '', false)}<button class="btn sm ghost" type="submit">근무 지역 저장</button>`;
+        const read = bindWorkArea(wf);
+        wf.addEventListener('submit', e => { e.preventDefault(); act(wf.querySelector('button'), async () => { await store.setMyWorkArea(read()); toast('근무 지역을 저장했어요'); }); });
+      }).catch(() => { $('#waBox', sh).innerHTML = ''; });
+      $('#leave', sh).addEventListener('click', () => confirmBox('정말 탈퇴할까요?', '내 정보(닉네임, 업종, 연령대, 성별, 근무 지역)와 참여 기록, 투표는 삭제되고 되돌릴 수 없어요. 생각할거리 답글과 책 별점은 모임 기록으로 남고 "탈퇴회원"으로 보여요. 진행 중인 내 모임이 있다면 먼저 종료해 주세요.', '탈퇴하기', '취소', async () => {
         try { await disablePushQuiet(); await store.deleteAccount(); me = null; closeModal(); toast('탈퇴했어요. 그동안 함께해 주셔서 고마워요'); go('home'); route(); }
         catch (err) { closeModal(); toast(err.message); }
       }));
@@ -269,6 +277,17 @@ function openLogin() {
       sh.querySelectorAll('[data-demo]').forEach(b => b.addEventListener('click', () => doLogin(b.dataset.demo, 'demo1234')));
     });
 }
+function workAreaField(cur = '', required = true) {
+  const other = cur && !WORK_AREAS.includes(cur);
+  return `<label>근무 지역<span class="hint">모임 장소를 정할 때만 써요. 회사 이름이나 주소는 적지 마세요</span><select name="work_area" ${required ? 'required' : ''}><option value="">선택해 주세요</option>${WORK_AREAS.map(a => `<option ${a === cur ? 'selected' : ''}>${a}</option>`).join('')}<option value="__other" ${other ? 'selected' : ''}>기타 (직접 입력)</option></select></label>
+      <label class="wa-other" ${other ? '' : 'hidden'}>어느 지역인가요?<input name="work_area_other" maxlength="20" placeholder="예: 구로디지털단지, 수원, 재택" value="${other ? esc(cur) : ''}"></label>`;
+}
+function bindWorkArea(f) {
+  const sel = f.work_area, box = f.querySelector('.wa-other'), inp = f.work_area_other;
+  const sync = () => { const o = sel.value === '__other'; box.hidden = !o; inp.required = o && sel.required; };
+  sel.addEventListener('change', () => { sync(); if (sel.value === '__other') inp.focus(); }); sync();
+  return () => sel.value === '__other' ? inp.value.trim().slice(0, 20) : sel.value;
+}
 function viewSignup() {
   view.innerHTML = `<div class="pad"><button class="back" data-back>‹ 뒤로</button><h1>회원가입</h1>
     <p class="muted">연락처나 이메일은 받지 않아요. 실명 없이 닉네임으로 활동해요.</p>
@@ -278,19 +297,23 @@ function viewSignup() {
       <label>종사중이신 업종<input name="industry" required maxlength="40" placeholder="예: 금융, IT, 교육"></label>
       <label>연령대<select name="age_group" required><option value="">선택해 주세요</option>${AGE_GROUPS.map(a => `<option>${a}</option>`).join('')}</select></label>
       <div class="gender"><span class="glabel">성별</span><div class="seg-radio"><label><input type="radio" name="gender" value="남성" required>남성</label><label><input type="radio" name="gender" value="여성">여성</label></div></div>
-      <p class="hint">연령대와 성별은 클럽장만 볼 수 있어요.</p>
-      <label class="consent"><input type="checkbox" name="agree" required><span>닉네임, 업종, 연령대, 성별은 <b>모임 운영에만</b> 쓰고, 탈퇴하면 바로 삭제돼요. 이름과 연락처는 받지 않아요. 단, <b>생각할거리 답글과 책 별점</b>은 모임 기록으로 남고 탈퇴 후에는 '탈퇴회원'으로 보여요. <b>(동의 필수)</b></span></label>
+      ${workAreaField()}
+      <p class="hint">연령대, 성별, 근무 지역은 클럽장만 볼 수 있어요.</p>
+      <label class="consent"><input type="checkbox" name="agree" required><span>닉네임, 업종, 연령대, 성별, 근무 지역(동네 단위)은 <b>모임 운영에만</b> 쓰고, 탈퇴하면 바로 삭제돼요. 이름과 연락처는 받지 않아요. 단, <b>생각할거리 답글과 책 별점</b>은 모임 기록으로 남고 탈퇴 후에는 '탈퇴회원'으로 보여요. <b>(동의 필수)</b></span></label>
       <p class="err" id="serr"></p>
       <button class="btn block accent">가입하기</button>
     </form></div>`;
   const f = $('#sf');
+  const workArea = bindWorkArea(f);
   f.addEventListener('submit', e => {
     e.preventDefault();
     act(f.querySelector('button.accent'), async () => {
       try {
         const nick = f.nickname.value.trim();
         if (nick.replace(/[\s\p{P}\p{S}]/gu, '').includes('클럽장') && !['클럽장', '부클럽장'].includes(nick)) throw new Error('"클럽장"이 들어간 닉네임은 운영진만 쓸 수 있어요. 다른 닉네임을 골라 주세요');
-        me = await store.signUp({ nickname: nick, password: f.password.value, industry: f.industry.value.trim(), age_group: f.age_group.value, gender: f.gender.value });
+        const work_area = workArea();
+        if (!work_area) throw new Error('근무 지역을 선택해 주세요');
+        me = await store.signUp({ nickname: nick, password: f.password.value, industry: f.industry.value.trim(), age_group: f.age_group.value, gender: f.gender.value, work_area });
         toast('가입을 환영해요!'); go('home');
       } catch (err) { $('#serr').textContent = err.message; }
     });
@@ -743,8 +766,12 @@ async function viewAdmin() {
       ${a.status === 'pending' ? `<div class="sheet-actions" style="margin-top:10px"><button class="btn ghost" data-app="${esc(a.id)}" data-ok="0">반려</button><button class="btn" data-app="${esc(a.id)}" data-ok="1">승인</button></div>` : ''}</article>`).join('')}</div>` : '<p class="empty">모임장 신청이 없어요.</p>';
   } else if (adminTab === 'members') {
     const ms = await store.listMembers();
-    body = `<p class="pad small muted" style="padding-block:6px">전체 ${ms.length}명 · 모임장 ${ms.filter(m => m.role === 'leader').length}명</p><div class="list">${ms.map(m => `<article class="card"><h3>${esc(m.nickname)} <span class="small muted">${esc(m.industry || '')}</span></h3>
-      <p class="small muted" style="margin:0 0 8px">${esc(m.age_group || '연령대 미입력')}${m.gender ? ` · ${esc(m.gender)}` : ''} · ${fmt(m.created_at, false)} 가입</p>
+    const areas = {}; ms.forEach(m => { const k = m.work_area || '미입력'; areas[k] = (areas[k] || 0) + 1; });
+    const areaRows = Object.entries(areas).sort((a, b) => (a[0] === '미입력') - (b[0] === '미입력') || b[1] - a[1]);
+    const maxA = Math.max(1, ...areaRows.map(r => r[1]));
+    const dist = `<div class="pad" style="padding-block:4px"><div class="box small"><b>근무 지역 분포</b><div class="area-dist">${areaRows.map(([k, n]) => `<div class="area-row"><span>${esc(k)}</span><span class="area-bar"><i style="width:${Math.round(n / maxA * 100)}%"></i></span><span class="num">${n}명</span></div>`).join('')}</div></div></div>`;
+    body = `<p class="pad small muted" style="padding-block:6px">전체 ${ms.length}명 · 모임장 ${ms.filter(m => m.role === 'leader').length}명</p>${dist}<div class="list">${ms.map(m => `<article class="card"><h3>${esc(m.nickname)} <span class="small muted">${esc(m.industry || '')}</span></h3>
+      <p class="small muted" style="margin:0 0 8px">${esc(m.age_group || '연령대 미입력')}${m.gender ? ` · ${esc(m.gender)}` : ''} · ${esc(m.work_area || '근무 지역 미입력')} · ${fmt(m.created_at, false)} 가입</p>
       <label class="small" style="grid-template-columns:auto 1fr;align-items:center">등급<select data-role="${esc(m.id)}" ${m.id === me.id ? 'disabled' : ''}>${['member', 'leader', 'admin'].map(r => `<option value="${r}" ${m.role === r ? 'selected' : ''}>${roleName(r)}</option>`).join('')}</select></label></article>`).join('')}</div>`;
   } else {
     const sp = gatherings.filter(g => g.kind === 'special');
@@ -783,7 +810,7 @@ function viewAbout() {
       <li>입금이 확인된 순서대로 참여자를 확정하고, 생각할거리를 올리고, 세션이 끝나면 보증금을 정산해요.</li></ol>
     ${dutiesBox()}
     ${LINKS.kakaoOpenChat ? `<a class="btn block" href="${esc(LINKS.kakaoOpenChat)}" target="_blank" rel="noopener">공지 및 각종안내 오픈채팅 들어가기</a>` : ''}
-    <p class="fineprint">개인정보 안내 · 가입에는 닉네임, 비밀번호, 업종, 연령대, 성별만 받고 이름, 연락처, 이메일은 받지 않아요. 연령대와 성별은 클럽장만 볼 수 있고 모임 운영에만 써요. 내 닉네임 → 탈퇴하기를 누르면 바로 삭제되고, 생각할거리 답글과 책 별점은 모임 기록으로 남아 '탈퇴회원'으로 보여요. 모임장 계좌는 그 모임 참여자에게만 보이고 모임 종료 시 자동으로 지워져요.</p>
+    <p class="fineprint">개인정보 안내 · 가입에는 닉네임, 비밀번호, 업종, 연령대, 성별, 근무 지역(동네 단위)만 받고 이름, 연락처, 이메일, 회사 이름은 받지 않아요. 연령대, 성별, 근무 지역은 클럽장만 볼 수 있고 모임 운영에만 써요. 내 닉네임 → 탈퇴하기를 누르면 바로 삭제되고, 생각할거리 답글과 책 별점은 모임 기록으로 남아 '탈퇴회원'으로 보여요. 모임장 계좌는 그 모임 참여자에게만 보이고 모임 종료 시 자동으로 지워져요.</p>
   </div>`;
 }
 

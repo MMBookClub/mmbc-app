@@ -319,3 +319,7 @@ h1,h2,h3,.slogan{text-wrap:balance}
 }
 .flow div{line-height:1.35}
 .about p{text-wrap:pretty}
+.area-dist{display:grid;gap:6px;margin-top:8px}
+.area-row{display:grid;grid-template-columns:minmax(6em,auto) 1fr auto;gap:8px;align-items:center}
+.area-bar{height:8px;border-radius:4px;background:rgba(0,0,0,.06);overflow:hidden}
+.area-bar i{display:block;height:100%;background:var(--green2);border-radius:4px}
