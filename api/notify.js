@@ -30,6 +30,17 @@ export default async function handler(req, res) {
       const sent = await sendTo(db, [a.user_id], { title: '모임장으로 승인됐어요 🎉', body: '이제 홈의 "모집하기"에서 모임을 열 수 있어요.', url: '/#home', tag: `approved-${a.id}` });
       return res.json({ sent });
     }
+    if (kind === 'participation_confirmed') {
+      const { data: p } = await db.from('participations').select('id, user_id, status, gathering_id, gatherings(title, s1_at)').eq('id', id).maybeSingle();
+      if (!p || p.status !== 'confirmed') return res.json({ skipped: true });
+      if (!(await firstTime(db, `confirmed:${p.id}`))) return res.json({ skipped: 'dup' });
+      const sent = await sendTo(db, [p.user_id], {
+        title: '참여가 확정됐어요 ✓',
+        body: `${p.gatherings?.title || '모임'} · 모임장이 입금을 확인했어요. ${p.gatherings?.s1_at ? fmtKST(p.gatherings.s1_at) + '에 만나요!' : ''}`.trim(),
+        url: `/#g-${p.gathering_id}`, tag: `confirmed-${p.id}`,
+      });
+      return res.json({ sent });
+    }
     return res.status(400).json({ error: 'unknown kind' });
   } catch (e) {
     console.error(e); return res.status(500).json({ error: e.message });
