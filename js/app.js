@@ -134,8 +134,8 @@ async function pushBox(el, { always = false } = {}) {
   const st = await pushState();
   updateBell(st);
   let html;
-  if (st === 'on') html = always ? `<b>알림이 켜져 있어요 🔔</b><p class="small" style="margin:4px 0 10px">새 모임, 모임장 승인, 모임 3일 전과 하루 전에 알려드려요.</p><div class="sheet-actions"><button class="btn sm ghost" id="pushTest">시험 알림 보내기</button><button class="btn sm ghost" id="pushOff">알림 끄기</button></div>` : '';
-  else if (st === 'off') html = `<b>모임 알림 받기</b><p class="small" style="margin:4px 0 10px">새 모임이 열릴 때, 모임장 승인, 모임 3일 전과 하루 전에 알려드려요.</p><button class="btn sm accent" id="pushOn">🔔 알림 켜기</button>`;
+  if (st === 'on') html = always ? `<b>알림이 켜져 있어요 🔔</b><p class="small" style="margin:4px 0 10px">새 모임, 참여 확정, 모임장 승인, 모임 3일 전과 하루 전에 알려드려요.</p><div class="sheet-actions"><button class="btn sm ghost" id="pushTest">시험 알림 보내기</button><button class="btn sm ghost" id="pushOff">알림 끄기</button></div>` : '';
+  else if (st === 'off') html = `<b>모임 알림 받기</b><p class="small" style="margin:4px 0 10px">새 모임이 열릴 때, 참여 확정, 모임장 승인, 모임 3일 전과 하루 전에 알려드려요.</p><button class="btn sm accent" id="pushOn">🔔 알림 켜기</button>`;
   else html = typeof PUSH_HELP[st] === 'function' ? PUSH_HELP[st]() : PUSH_HELP[st];
   el.innerHTML = html ? `<div class="box push-box" style="margin:12px 16px 0">${html}</div>` : '';
   $('#pushOn', el)?.addEventListener('click', e => act(e.currentTarget, async () => { await enablePush(); celebrate(e.currentTarget); pushBox(el, { always }); }));
@@ -155,25 +155,46 @@ const lastDate = (g) => new Date(g.s2_at || g.s1_at);
 const isEnded = (g) => g.status === 'closed' || lastDate(g) < new Date(Date.now() - 6 * 3600e3);
 const isFull = (g) => g.confirmed_count >= g.capacity;
 function statusChip(g) {
-  if (isEnded(g)) return `<span class="chip ended">끝난 세션</span>`;
+  if (isEnded(g)) return `<span class="chip ended">끝난 세션</span>${g.my_status === 'confirmed' && !(me && g.leader_id === me.id) ? `<span class="chip confirmed">참여함</span>` : ''}`;
   if (me && g.leader_id === me.id) return `<span class="chip confirmed">내가 연 모임</span>`;
-  if (g.my_status === 'pending') return `<span class="chip pending">신청중</span>`;
-  if (g.my_status === 'confirmed') return `<span class="chip confirmed">확정</span>`;
-  if (g.my_status === 'rejected') return `<span class="chip rejected">반려</span>`;
+  if (g.my_status === 'pending') return `<span class="chip pending">신청중 · 확정 전</span>`;
+  if (g.my_status === 'confirmed') return `<span class="chip confirmed">✓ 참여 확정</span>`;
+  if (g.my_status === 'rejected') return `<span class="chip rejected">반려됨</span>`;
   return isFull(g) ? `<span class="chip full">모집완료</span>` : `<span class="chip open">모집중</span>`;
+}
+// 카드에 보이는 내 참여 상태 한 줄 (확정됐는지 한눈에)
+function myStateLine(g) {
+  if (!g.my_status || isEnded(g) || (me && g.leader_id === me.id)) return '';
+  if (g.my_status === 'confirmed') return `<p class="my-state ok"><b>✓ 참여가 확정됐어요.</b> 자리가 확보됐어요.</p>`;
+  if (g.my_status === 'pending') return `<p class="my-state wait"><b>아직 확정 전이에요.</b> 보증금을 입금하면 모임장이 확인 후 확정해요.</p>`;
+  return `<p class="my-state no"><b>신청이 반려됐어요.</b> 모임장에게 문의해 주세요.</p>`;
+}
+// 참여 단계: 신청 → 입금 → 모임장 확인 → 확정
+function joinSteps(status) {
+  const done = status === 'confirmed' ? 4 : 1;
+  const steps = ['참여 신청', '보증금 입금', '모임장 확인', '참여 확정'];
+  return `<ol class="steps" aria-label="참여 단계">${steps.map((t, i) => `<li class="${i < done ? 'done' : i === done ? 'now' : ''}"><i aria-hidden="true">${i < done ? '✓' : i + 1}</i><span>${t}</span></li>`).join('')}</ol>`;
+}
+function myStatusBox(g) {
+  if (g.my_status === 'confirmed') return `<div class="status-box ok">${joinSteps('confirmed')}
+    <p style="margin:0"><b>참여가 확정됐어요.</b> 모임장이 입금을 확인했어요. ${fmt(g.s1_at)}에 만나요!</p></div>`;
+  return `<div class="status-box wait">${joinSteps('pending')}
+    <p style="margin:0"><b>아직 확정 전이에요.</b> 아래 계좌로 보증금을 입금하면, 모임장이 확인한 뒤 <b>"✓ 참여 확정"</b>으로 바뀌어요.</p>
+    ${g.account_no ? accountBox(g) : ''}</div>`;
 }
 function card(g, { button = true } = {}) {
   const ended = isEnded(g), mine = me && g.leader_id === me.id;
   const pct = Math.min(100, Math.round(g.confirmed_count / g.capacity * 100));
   let btn = '';
   if (button) {
-    if (mine || g.my_status || (me && me.role === 'admin')) btn = `<button class="btn sm ghost" data-open="${esc(g.id)}">자세히</button>`;
+    if (!mine && !ended && g.my_status === 'pending') btn = `<button class="btn sm" data-open="${esc(g.id)}">입금 계좌 보기</button>`;
+    else if (mine || g.my_status || (me && me.role === 'admin')) btn = `<button class="btn sm ghost" data-open="${esc(g.id)}">자세히</button>`;
     else if (ended) btn = '';
     else if (isFull(g)) btn = `<button class="btn sm" disabled>모집완료</button>`;
     else btn = `<button class="btn sm accent" data-join="${esc(g.id)}">참여하기</button>`;
   }
   return `<article class="card ${g.kind === 'special' ? 'special' : ''} ${ended ? 'ended' : ''} ${button ? '' : 'link'}" ${button ? '' : `data-open="${esc(g.id)}"`}>
-    <div class="chips"><span class="chip">${esc(g.category)}</span>${statusChip(g)}</div>
+    <div class="chips"><span class="chip">${esc(g.category)}</span>${statusChip(g)}</div>${myStateLine(g)}
     <div class="${g.cover_url ? 'with-cover' : ''}">${g.cover_url ? `<img class="cover" src="${esc(g.cover_url)}" alt="${esc(g.title)} 표지" loading="lazy">` : ''}<div>
     <h3>${esc(g.title)}</h3>
     <dl class="meta">
@@ -184,7 +205,7 @@ function card(g, { button = true } = {}) {
       ${g.s2_at ? `<dt>세션2</dt><dd class="num">${fmt(g.s2_at)}</dd>` : ''}
     </dl></div></div>
     <div class="card-foot">
-      <span class="small num">확정 <b>${g.confirmed_count}</b> / ${g.capacity}명${g.pending_count ? ` <span class="muted">· 대기 ${g.pending_count}</span>` : ''}</span>
+      <span class="small num">확정 <b>${g.confirmed_count}</b> / ${g.capacity}명${g.pending_count ? ` <span class="muted">· 확정 전 ${g.pending_count}</span>` : ''}</span>
       <div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
       ${btn}
     </div>
@@ -389,8 +410,9 @@ function openJoin(id) {
       $('#doJoin', sh).addEventListener('click', e => act(e.currentTarget, async () => {
         const at = pointOf(e.currentTarget); await store.join(id); celebrate(at); await refresh();
         const ng = gatherings.find(x => x.id === id) || g;
-        openModal(`<h2>신청했어요! 이제 입금해 주세요</h2>${accountBox(ng)}
-          <p class="small" style="margin:0">입금이 확인되면 "확정"으로 바뀌어요. 계좌는 내 모임 → 이 모임 화면에서도 다시 볼 수 있어요.</p>
+        openModal(`<h2>신청 완료! 아직 확정 전이에요</h2>${joinSteps('pending')}
+          <p style="margin:0">아래 계좌로 보증금을 입금해 주세요. 모임장이 입금을 확인하면 <b>"✓ 참여 확정"</b>으로 바뀌어요.<br><span class="small">🔔 알림을 켜 두면 확정될 때 알려드려요.</span></p>${accountBox(ng)}
+          <p class="small muted" style="margin:0">지금은 "신청중 · 확정 전" 상태예요. 계좌는 내 모임 → 이 모임 화면에서도 다시 볼 수 있어요.</p>
           <button class="btn accent" data-close>확인</button>`, sh2 => bindCopyAcc(sh2, ng));
         render();
       }));
@@ -495,6 +517,12 @@ async function viewApply() {
 }
 
 /* ── 내 모임 ── */
+function myJoinedSummary(joined) {
+  const live = joined.filter(g => !isEnded(g));
+  const ok = live.filter(g => g.my_status === 'confirmed').length, wait = live.filter(g => g.my_status === 'pending').length;
+  if (!ok && !wait) return '';
+  return `<p class="my-sum"><span class="chip confirmed">✓ 참여 확정 ${ok}</span><span class="chip pending">신청중 · 확정 전 ${wait}</span>${wait ? '<span class="small muted">확정 전 모임은 입금 후 모임장이 확인하면 확정돼요.</span>' : ''}</p>`;
+}
 function viewMy() {
   if (!me) {
     view.innerHTML = `<div class="pad"><h1>내 모임</h1><p class="empty">로그인하면 내가 참여하거나 모집한 모임이 여기에 모여요.</p><button class="btn block" id="lg">로그인</button></div>`;
@@ -506,6 +534,7 @@ function viewMy() {
   const list = myTab === 'joined' ? sortL(joined) : sortL(hosted);
   view.innerHTML = `<div class="pad" style="padding-bottom:0"><h1>내 모임</h1></div><div id="pushBox"></div>
     <div class="seg" role="tablist"><button role="tab" aria-selected="${myTab === 'joined'}" data-mt="joined">참여하기 (${joined.length})</button><button role="tab" aria-selected="${myTab === 'hosted'}" data-mt="hosted">모집하기 (${hosted.length})</button></div>
+    ${myTab === 'joined' && joined.length ? myJoinedSummary(joined) : ''}
     ${list.length ? `<div class="list">${list.map(g => card(g, { button: false })).join('')}</div>` : `<p class="empty">${myTab === 'joined' ? '참여 신청한 모임이 없어요. 홈에서 모임을 골라보세요.' : '내가 모집한 모임이 없어요.'}</p>`}`;
   view.querySelectorAll('[data-mt]').forEach(b => b.addEventListener('click', () => { myTab = b.dataset.mt; viewMy(); }));
   pushBox($('#pushBox'));
@@ -558,7 +587,7 @@ async function viewDetail(id) {
 
   let html = head;
   if (closed) html += `<p class="box" style="margin:14px 16px">모임이 종료되어 모든 내용은 보기만 할 수 있어요.</p>`;
-  if (!manage && g.my_status === 'pending') html += `<div class="pend" style="margin:14px 16px;display:grid;gap:8px"><p style="margin:0"><b>신청중</b>이에요. 아래 계좌로 입금하면 모임장이 확인 후 확정해요.</p>${g.account_no ? accountBox(g) : ''}</div>`;
+  if (!isLeader && !ended && (g.my_status === 'pending' || g.my_status === 'confirmed')) html += myStatusBox(g);
 
   // 줌 입장 (온라인 모임)
   if (g.online && !closed) html += `<div class="zoom-wrap" style="margin:14px 16px">${zoomBox(g)}${manage ? `<details class="zoom-edit"><summary class="small">${g.zoom_url ? '줌 링크 바꾸기' : '줌 링크 올리기'}</summary>
