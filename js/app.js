@@ -816,7 +816,7 @@ async function viewAdmin() {
 
 /* ── 모임 소개(운영방침) ── */
 function viewAbout() {
-  view.innerHTML = `<section class="hero" style="text-align:left"><h1>모임소개</h1><p style="margin:8px 0 0">모닝머니북클럽은 책을 읽고 이야기를 나눌 수 있는, 누구나 참여하고 모집할 수 있는 공간이에요.</p></section>
+  view.innerHTML = `<section class="hero" style="text-align:left"><h1>모임소개</h1><p style="margin:8px 0 0">모닝머니북클럽은 2025년부터 시작하여 매달 1권 이상의 책에 관하여 모임을 가졌어요.</p><p style="margin:8px 0 0">책을 읽고 이야기를 나눌 수 있는, 누구나 참여하고 모집할 수 있는 공간이에요.</p><p style="margin:8px 0 0">27년부터는 새로운 홈페이지에서 새롭게 시작 합니다!</p></section>
   <div class="pad about">
     <h2>이렇게 참여해요</h2>
     <ol><li>우측 상단 <b>로그인</b> 버튼을 통해 개인정보 필요 없는 회원가입을 해요.</li>
