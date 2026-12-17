@@ -17,7 +17,6 @@ const ICON = {
   instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="17.4" cy="6.6" r="1.25" fill="currentColor"/></svg>',
   threads: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.6 11.2c-.3-2.6-1.9-3.9-4.3-3.9-1.7 0-3 .8-3.6 2l1.5.9c.4-.8 1.1-1.2 2.1-1.2 1.3 0 2.1.7 2.4 2-.7-.1-1.5-.2-2.3-.1-2.3.1-3.8 1.4-3.7 3.2.1 1.8 1.7 2.9 3.7 2.8 2.6-.1 4-2 4.2-4.5.8.5 1.3 1.2 1.5 2 .4 1.6-.6 3.5-2.6 4.3-2.6 1-6.2.3-7.6-2.6-1.3-2.7-.9-7 1.3-9.1 2.1-2 5.9-2.3 8.3-.6 1 .7 1.8 1.7 2.2 2.9l1.7-.5C20 5.3 16.9 3 12.4 3 7 3 3.6 6.8 3.6 12s3.3 9 8.6 9c3.9 0 7.2-2.4 7.2-5.8 0-1.8-1-3.2-2.8-4zm-4.3 4.9c-1 0-1.9-.5-1.9-1.3 0-.9.9-1.5 2.1-1.6.8 0 1.6 0 2.2.2-.2 1.8-1.1 2.7-2.4 2.7z" fill="currentColor"/></svg>',
   kakao: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.8 4 3 7.1 3 10.9c0 2.4 1.6 4.5 4 5.8l-.9 3.4c-.1.3.3.6.6.4l4-2.7c.4 0 .9.1 1.3.1 5.2 0 9-3.1 9-6.9S17.2 4 12 4z" fill="currentColor"/></svg>',
-  owner: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const store = CFG.supabaseUrl && CFG.supabaseAnonKey ? makeSupabaseStore(CFG) : demoStore;
 
@@ -184,7 +183,6 @@ function myStatusBox(g) {
 }
 function card(g, { button = true } = {}) {
   const ended = isEnded(g), mine = me && g.leader_id === me.id;
-  const pct = Math.min(100, Math.round(g.confirmed_count / g.capacity * 100));
   let btn = '';
   if (button) {
     if (!mine && !ended && g.my_status === 'pending') btn = `<button class="btn sm" data-open="${esc(g.id)}">입금 계좌 보기</button>`;
@@ -205,8 +203,7 @@ function card(g, { button = true } = {}) {
       ${g.s2_at ? `<dt>세션2</dt><dd class="num">${fmt(g.s2_at)}</dd>` : ''}
     </dl></div></div>
     <div class="card-foot">
-      <span class="small num">확정 <b>${g.confirmed_count}</b> / ${g.capacity}명${g.pending_count ? ` <span class="muted">· 확정 전 ${g.pending_count}</span>` : ''}</span>
-      <div class="bar" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <span class="small num">정원 <b>${g.capacity}</b>명</span>
       ${btn}
     </div>
   </article>`;
@@ -343,7 +340,7 @@ function viewSignup() {
 
 /* ── 홈 ── */
 async function viewHome() {
-  const link = (url, icon, label, sub) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${ICON[icon]}${label}<small>${sub}</small></a>` : `<button type="button" data-soon="${label}">${ICON[icon]}${label}<small>준비중</small></button>`;
+  const link = (url, icon, label) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${ICON[icon]}${label}</a>` : `<button type="button" data-soon="${label}">${ICON[icon]}${label}</button>`;
   const active = gatherings.filter(g => !isEnded(g));
   const regular = active.filter(g => g.kind === 'regular');
   const special = active.filter(g => g.kind === 'special');
@@ -360,12 +357,20 @@ async function viewHome() {
       <div class="section-title"><h2>내가 모집 중인 모임</h2></div>
       ${mine.length ? `<div class="list">${mine.map(g => card(g)).join('')}</div>` : `<p class="empty">아직 연 모임이 없어요.</p>`}`;
   }
+  const kakao = LINKS.kakaoOpenChat;
   view.innerHTML = `<section class="hero">
       <img src="icons/mark.png" alt="MMBC 로고" width="360" height="226">
       <p class="slogan">재테크의 왕도는 독서입니다.</p>
-      <div class="hero-links"><a href="#about">${ICON.about}운영방침<small>모임 소개</small></a>
-      ${link(LINKS.instagram, 'instagram', '인스타그램', '@m.m.bookclub')}${link(LINKS.threads, 'threads', '쓰레드', '@m.m.bookclub')}
-      ${link(LINKS.kakaoOpenChat, 'kakao', '공지 및 각종안내', '카카오톡 오픈채팅')}${link(LINKS.clubOwner, 'owner', '클럽장이 생각하는 곳', '')}</div>
+      <div class="hero-notice">
+        <p class="notice-label">모임 참여 안내</p>
+        <p class="notice-text">모임 참여를 위해서는 <b>회원가입</b>과 <b>카톡방 참여</b>를 해주세요.</p>
+        <div class="notice-actions">
+          ${me ? `<span class="nbtn done"><em>1</em>회원가입 완료</span>` : `<a class="nbtn primary" href="#signup"><em>1</em>회원가입</a>`}
+          ${kakao ? `<a class="nbtn" href="${esc(kakao)}" target="_blank" rel="noopener"><em>2</em>${ICON.kakao}카카오톡 오픈채팅 참여</a>` : `<button type="button" class="nbtn" data-soon="카톡"><em>2</em>카카오톡 오픈채팅 참여</button>`}
+        </div>
+      </div>
+      <nav class="hero-sub" aria-label="바로가기"><a href="#about">${ICON.about}모임 소개</a>
+      ${link(LINKS.instagram, 'instagram', '인스타그램')}${link(LINKS.threads, 'threads', '쓰레드')}</nav>
     </section>
     <div class="seg" role="tablist"><button role="tab" aria-selected="${homeTab === 'join'}" data-ht="join">참여하기</button><button role="tab" aria-selected="${homeTab === 'recruit'}" data-ht="recruit">모집하기</button><button role="tab" aria-selected="${homeTab === 'done'}" data-ht="done">완료된 모임</button></div>
     <div id="tabBody">${tabBody}</div>
@@ -403,8 +408,9 @@ function openJoin(id) {
       <li>약 <b>40분</b> 동안 가볍게 참여하는 모임이에요.</li>
       <li>보증금 차감(결석·지각·생각할거리)은 <b>오프라인과 똑같이</b> 적용돼요.</li>
       <li>당일 이 앱의 <b>줌 입장하기</b> 버튼(내 모임 → 이 모임)으로 들어오면 돼요.</li></ul></div>` : ''}
-    <div class="box"><h3>보증금 차감 기준</h3><ul><li>결석: ${won(MONEY.absent)}</li><li>지각 (1분 이후): ${won(MONEY.late)}</li><li>생각할거리 미수행: ${won(MONEY.homework)}</li></ul></div>
-    <p class="small muted" style="margin:0">차감된 보증금은 총 차감 금액 안에서 우수참여자 상품비, 모임장의 도서구입비, 기부금 순으로 사용됩니다. 입금 확인 후에는 환불되지 않아요.</p>
+    <div class="box"><h3>보증금 차감 기준</h3><ul><li>결석: ${won(MONEY.absent)}</li><li>지각 (1분 이후): ${won(MONEY.late)}</li><li>생각할거리 미수행: ${won(MONEY.homework)}</li></ul>
+      <h3 style="margin-top:12px">차감된 보증금은 이렇게 쓰여요</h3><p style="margin:0">모임에 따라 차감된 보증금은 우수참여자 상품 및 어린이재단 기부로 쓰여요.</p></div>
+    <p class="small muted" style="margin:0">입금 확인 후에는 환불되지 않아요.</p>
     <div class="sheet-actions"><button class="btn ghost" data-close>닫기</button><button class="btn accent" id="doJoin">차감 기준 확인, 참여 신청</button></div>`,
     sh => {
       $('#doJoin', sh).addEventListener('click', e => act(e.currentTarget, async () => {
@@ -575,7 +581,7 @@ async function viewDetail(id) {
     <dl class="meta" style="margin-top:12px">${g.kind === 'special' ? `<dt>초대자</dt><dd>${esc(g.inviter)}</dd>` : ''}
       <dt>모임장</dt><dd>${esc(g.leader_nickname)}</dd><dt>위치</dt><dd>${placeOf(g)}</dd>
       <dt>${g.s2_at ? '세션1' : '일시'}</dt><dd class="num">${fmt(g.s1_at)}</dd>${g.s2_at ? `<dt>세션2</dt><dd class="num">${fmt(g.s2_at)}</dd>` : ''}
-      <dt>인원</dt><dd class="num">확정 ${g.confirmed_count} / ${g.capacity}명</dd></dl></div></div>
+      <dt>${manage ? '인원' : '정원'}</dt><dd class="num">${manage ? `확정 ${g.confirmed_count} / ${g.capacity}명` : `${g.capacity}명`}</dd></dl></div></div>
     ${manage && !closed && g.cover_url !== undefined ? `<label class="small" style="display:inline-flex;margin-top:10px;font-weight:500;text-decoration:underline;cursor:pointer">${g.cover_url ? '책 사진 바꾸기' : '책 사진 올리기'}<input type="file" id="coverEdit" accept="image/*" hidden></label>` : ''}
     ${g.description ? `<p class="pre small" style="margin:12px 0 0;opacity:.9">${esc(g.description)}</p>` : ''}</section>`;
 
@@ -820,18 +826,10 @@ function viewAbout() {
   <div class="pad about">
     <h2>이렇게 참여해요</h2>
     <ol><li>우측 상단 <b>로그인</b> 버튼을 통해 개인정보 필요 없는 회원가입을 해요.</li>
-      <li>홈의 <b>참여하기</b>에서 모임을 고르고, 모임장 계좌로 보증금 ${won(MONEY.deposit)}을 입금해요.</li>
-      <li><b>참여하기</b> 버튼을 누르면 "신청중"이 되고, 모임장이 입금 순서대로 확정해요.</li>
+      <li>홈의 <b>참여하기</b>에서 모임을 고르고, 모임에 따라 보증금을 입금해요.</li>
+      <li>"신청중"이 되고, 모임장이 확정을 해요.</li>
       <li>세션 전날까지 생각할거리에 답을 남기고, 세션에서 이야기를 나눠요.</li>
       <li>모임이 끝나면 우수 참여자를 익명으로 투표하고, 남은 보증금을 돌려받아요.</li></ol>
-    <h2>보증금 차감 기준</h2>
-    <div class="flow"><div><b>${won(MONEY.absent)}</b>결석</div><div><b>${won(MONEY.late)}</b>지각 (1분 이후)</div><div><b>${won(MONEY.homework)}</b>생각할거리 미수행</div></div>
-    <p class="small muted">입금이 확인된 뒤에는 환불되지 않아요.</p>
-    <h2>차감된 보증금은 이렇게 쓰여요</h2>
-    <ol><li><b>우수 참여자 상품</b>: 기프티콘 ${won(MONEY.gift)} (차감 합계가 ${won(MONEY.gift)} 미만이면 없음)</li>
-      <li><b>모임장 도서구입비</b>: 남은 금액 안에서</li>
-      <li><b>기부</b>: 그래도 남은 금액은 전액 기부해요</li></ol>
-    <div class="box"><b>기부처</b><div class="account"><div><b class="num">${esc(DONATION.account)}</b><div class="small muted">${esc(DONATION.bank)} (${esc(DONATION.holder)})</div></div></div></div>
     <h2>이렇게 새로운 모임을 모집할 수 있어요</h2>
     <ol><li>세션에 1번 이상 참여한 클럽원이라면 누구나 우측 상단 <b>모임장 신청하기</b>로 신청할 수 있어요.</li>
       <li>1~2일 안에 클럽장이 승인하면 홈의 <b>모집하기</b> 탭이 열려요.</li>
@@ -871,30 +869,11 @@ async function route() {
 }
 function skeleton() { return `<div class="hero" style="min-height:300px"></div><div class="list" style="margin-top:18px">${'<div class="card sk"><i></i><i></i><i></i></div>'.repeat(3)}</div>`; }
 
-/* ── 움직임: 누를 때 물결, 축하 효과, 카드 순차 등장, 탭 표시 이동, 숫자 카운트 ── */
+/* ── 움직임: 2026-12-17 진중한 톤으로 정리(물결·축하 효과 제거). 탭 표시 이동, 숫자 카운트만 ── */
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 function pointOf(el) { if (!el) return { x: innerWidth / 2, y: innerHeight / 2 }; const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
 function buzz(ms = 12) { try { navigator.vibrate && navigator.vibrate(ms); } catch { } }
-function celebrate(at, n = 16) {
-  buzz(18); if (calm.matches) return;
-  const p = at && at.getBoundingClientRect ? pointOf(at) : at || pointOf(null);
-  const colors = ['#E36A2E', '#F4E4C1', '#0C4A3C', '#F2A541', '#7FD6A4'];
-  for (let i = 0; i < n; i++) {
-    const d = document.createElement('i'); d.className = 'spark';
-    const ang = Math.PI * 2 * i / n + Math.random() * .5, dist = 50 + Math.random() * 60;
-    d.style.cssText = `left:${p.x}px;top:${p.y}px;background:${colors[i % colors.length]};--dx:${Math.cos(ang) * dist}px;--dy:${Math.sin(ang) * dist - 30}px;--r:${Math.random() * 360}deg`;
-    document.body.appendChild(d); setTimeout(() => d.remove(), 900);
-  }
-}
-document.addEventListener('pointerdown', e => {
-  const t = e.target.closest('.btn, .hero-links > *, .card.link, .seg button, .post, .vote-opt, .top-actions > *');
-  if (!t || t.disabled || calm.matches) return;
-  const r = t.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2;
-  const w = document.createElement('span'); w.className = 'ripple';
-  w.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
-  if (getComputedStyle(t).position === 'static') t.style.position = 'relative';
-  t.style.overflow = 'hidden'; t.appendChild(w); setTimeout(() => w.remove(), 600);
-});
+function celebrate() { buzz(18); }
 document.addEventListener('change', e => { if (e.target.matches('input[type=checkbox], input[type=radio]')) buzz(6); });
 const segPrev = {};
 const counted = new Map();
@@ -914,7 +893,7 @@ function polish() {
     if (from === to) return;
     const t0 = performance.now(), dur = 420;
     const step = (t) => { const q = Math.min(1, (t - t0) / dur), v = Math.round(from + (to - from) * (1 - (1 - q) ** 3)); el.textContent = won(v); if (q < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+    requestAnimationFrame(step);
   });
 }
 new MutationObserver(() => { clearTimeout(polish.t); polish.t = setTimeout(polish, 0); }).observe(view, { childList: true, subtree: true });
