@@ -415,3 +415,8 @@ h1{font-weight:700}h2{font-weight:700}
 .hero-intro p+p{margin-top:4px!important}
 .hero .slogan{margin:18px auto 16px}
 @media(min-width:600px){.hero-intro p{font-size:15px!important}}
+
+/* 2026-12-17: 홈 큰 로고·소개·슬로건 삭제, 상단 바에 '모닝머니북클럽' */
+.brand span{display:inline!important;font-family:var(--serif);font-size:17px;font-weight:700;letter-spacing:0;white-space:nowrap}
+.hero{padding-top:20px}
+@media(max-width:360px){.brand span{font-size:15px}.brand img{width:36px}}
