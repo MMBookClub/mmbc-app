@@ -359,7 +359,9 @@ async function viewHome() {
   }
   const kakao = LINKS.kakaoOpenChat;
   view.innerHTML = `<section class="hero">
-      <img src="icons/mark.png" alt="MMBC 로고" width="360" height="226">
+      <div class="hero-intro"><img src="icons/mark.png" alt="MMBC 로고" width="360" height="226">
+        <div><p>모닝머니북클럽은 2025년부터 시작하여 매달 1권 이상의 책에 관하여 모임을 가졌어요.</p>
+        <p>책을 읽고 이야기를 나눌 수 있는, 누구나 참여하고 모집할 수 있는 공간이에요.</p></div></div>
       <p class="slogan">재테크의 왕도는 독서입니다.</p>
       <div class="hero-notice">
         <p class="notice-label">모임 참여 안내</p>
